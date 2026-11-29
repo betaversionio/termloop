@@ -19,6 +19,9 @@
     "dev": "turbo dev",
     "dev:web": "pnpm --filter @termloop/web dev",
     "dev:server": "pnpm --filter @termloop/server dev",
+    "dev:docs": "pnpm --filter @termloop/docs dev",
+    "build:docs": "pnpm --filter @termloop/docs build",
+    "preview:docs": "pnpm --filter @termloop/docs build && pnpm --filter @termloop/docs preview",
     "build": "turbo build",
     "build:pkg": "turbo build && pnpm --filter termloop bundle",
     "link:cli": "cd apps/cli && pnpm link --global",
@@ -28,11 +31,14 @@
     "publish:npm": "cd apps/cli && pnpm publish --no-git-checks",
     "lint": "turbo lint",
     "clean": "turbo clean",
-    "validate-catalog": "node scripts/validate-catalog.mjs"
+    "validate-catalog": "node scripts/validate-catalog.mjs",
+    "icons": "uv run scripts/app-icons.py",
+    "deps": "ncu --workspaces --root -i",
+    "deps:safe": "ncu --workspaces --root -u --target minor && pnpm install"
   },
   "devDependencies": {
-    "turbo": "^2.11.2",
+    "turbo": "^2.11.13",
     "typescript": "^7.0.2"
   },
-  "packageManager": "pnpm@12.4.2"
+  "packageManager": "pnpm@12.24.0"
 }
