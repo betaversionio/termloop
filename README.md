@@ -17,6 +17,8 @@ npx termloop
 
 Opens TermLoop at `http://localhost:3721`. Or install it globally with `npm i -g termloop` and run `termloop`.
 
+TermLoop only listens on your machine by default. To reach it from another device, run `termloop --host 0.0.0.0` and sign in with the access token it prints ([remote access](https://betaversionio.github.io/termloop/docs/configuration#remote-access)).
+
 <details>
 <summary><b>Run with Docker</b></summary>
 
@@ -25,7 +27,7 @@ docker build -t termloop docker
 docker run -d --name termloop -p 3721:3721 -v termloop-data:/home/termloop/.termloop termloop
 ```
 
-The volume keeps your connections, keys and settings across restarts. To use another port, set `PORT` and change both sides of `-p`, e.g. `-e PORT=8080 -p 8080:8080`.
+The volume keeps your connections, keys and settings across restarts. To use another port, set `PORT` and change both sides of `-p`, e.g. `-e PORT=8080 -p 8080:8080`. Requests from outside the container need the access token: find the sign-in link in `docker logs termloop`, or set your own with `-e TERMLOOP_TOKEN=...`.
 
 </details>
 

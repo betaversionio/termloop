@@ -19,13 +19,14 @@ export async function ensureDaemon(port: number): Promise<string> {
   // Relative to the bundled dist/index.js output, not to this source file's
   // location — everything under src/ compiles into one bundle.
   const { createApp } = await dynamicImport("./server/main.js");
-  const { server, init } = await createApp(port);
+  // Daemons started for CLI commands are always local-only.
+  const { server, init } = await createApp(port, "127.0.0.1");
   await init();
 
   try {
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
-      server.listen(port, () => resolve());
+      server.listen(port, "127.0.0.1", () => resolve());
     });
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "EADDRINUSE") throw err;

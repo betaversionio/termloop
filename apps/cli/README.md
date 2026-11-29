@@ -29,6 +29,8 @@ termloop [options]
 
 Options:
   -p, --port <number>  Port to run on (default: 3721)
+  --host <address>     Address to listen on (default: 127.0.0.1, this machine only;
+                       0.0.0.0 exposes TermLoop, protected by an access token)
   --no-open            Don't open browser automatically
   -V, --version        Output version number
   -h, --help           Display help

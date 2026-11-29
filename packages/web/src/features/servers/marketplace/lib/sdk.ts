@@ -82,7 +82,7 @@ function useSFTPHook(connectionId: string) {
 
   const downloadUrl = useCallback(
     (path: string) =>
-      `http://localhost:3721${BASE}/sftp/${connectionId}/download?path=${encodeURIComponent(path)}`,
+      `${BASE}/sftp/${connectionId}/download?path=${encodeURIComponent(path)}`,
     [connectionId]
   );
 
@@ -91,7 +91,7 @@ function useSFTPHook(connectionId: string) {
       const formData = new FormData();
       formData.append("file", file);
       const res = await fetch(
-        `http://localhost:3721${BASE}/sftp/${connectionId}/upload?path=${encodeURIComponent(dirPath)}`,
+        `${BASE}/sftp/${connectionId}/upload?path=${encodeURIComponent(dirPath)}`,
         { method: "POST", body: formData }
       );
       const json = (await res.json()) as ApiResponse;

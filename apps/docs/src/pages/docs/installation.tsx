@@ -24,6 +24,7 @@ termloop`}</Code>
         head={["Option", "What it does"]}
         rows={[
           [<code>-p, --port &lt;number&gt;</code>, "Port to run on (default 3721)"],
+          [<code>--host &lt;address&gt;</code>, <>Address to listen on (default <code>127.0.0.1</code>, this machine only). See <Link to="/docs/configuration#remote-access">remote access</Link></>],
           [<code>--no-open</code>, "Don't open the browser automatically"],
           [<code>-V, --version</code>, "Print the version"],
           [<code>-h, --help</code>, "Show help, including every CLI command"],
@@ -40,10 +41,13 @@ docker run -d --name termloop -p 3721:3721 -v termloop-data:/home/termloop/.term
         port, set <code>PORT</code> and change both sides of <code>-p</code>:
       </p>
       <Code>docker run -d --name termloop -e PORT=8080 -p 8080:8080 -v termloop-data:/home/termloop/.termloop termloop</Code>
-      <Callout type="warning">
-        Without the volume, everything is lost when the container is removed. And since TermLoop has no login of its
-        own, only expose it on a network you trust.
-      </Callout>
+      <Callout type="warning">Without the volume, everything is lost when the container is removed.</Callout>
+      <p>
+        In Docker, TermLoop listens on all interfaces so the published port works, and requests from outside the
+        container need the <strong>access token</strong>. Find the sign-in link in <code>docker logs termloop</code>, or
+        choose your own token with <code>-e TERMLOOP_TOKEN=…</code>. See{" "}
+        <Link to="/docs/configuration#remote-access">remote access</Link>.
+      </p>
 
       <H2>Desktop app</H2>
       <p>

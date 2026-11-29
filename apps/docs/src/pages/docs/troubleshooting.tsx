@@ -39,6 +39,12 @@ export default function Troubleshooting() {
         <strong>Refresh</strong> in its System panel.
       </p>
 
+      <H2>Can't open TermLoop from another device</H2>
+      <p>
+        TermLoop only listens on this machine by default. Start it with <code>termloop --host 0.0.0.0</code>, then sign
+        in with the access token it prints. See <Link to="/docs/configuration#remote-access">remote access</Link>.
+      </p>
+
       <H2>Port 3721 is already in use</H2>
       <p>
         Another TermLoop may already be running: open <code>http://localhost:3721</code>. Otherwise start on another

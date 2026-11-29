@@ -65,7 +65,7 @@ export const storageApi = {
     file: File
   ) => {
     const res = await fetch(
-      `http://localhost:3721${BASE}/storage/${credentialId}/explore/upload?bucket=${enc(bucket)}&prefix=${enc(prefix)}`,
+      `${BASE}/storage/${credentialId}/explore/upload?bucket=${enc(bucket)}&prefix=${enc(prefix)}`,
       {
         method: "POST",
         headers: {
@@ -88,5 +88,5 @@ export const storageApi = {
       { method: "DELETE" }
     ),
   getFolderDownloadUrl: (credentialId: string, bucket: string, prefix: string) =>
-    `http://localhost:3721${BASE}/storage/${credentialId}/explore/folder/download?bucket=${enc(bucket)}&prefix=${enc(prefix)}`,
+    `${BASE}/storage/${credentialId}/explore/folder/download?bucket=${enc(bucket)}&prefix=${enc(prefix)}`,
 };

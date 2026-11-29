@@ -17,7 +17,8 @@ export default function Cli() {
       <H2 id="start">Start the web app</H2>
       <Code>{`termloop                     # start and open the browser
 termloop --port 8080         # another port
-termloop --no-open           # don't open the browser`}</Code>
+termloop --no-open           # don't open the browser
+termloop --host 0.0.0.0      # reachable from other devices (token required)`}</Code>
 
       <H2 id="ssh">ssh</H2>
       <Table

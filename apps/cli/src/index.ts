@@ -28,9 +28,15 @@ program
   .description("Browser-based OS-like UI for managing remote servers via SSH")
   .version(version)
   .option("-p, --port <number>", "Port to run on", "3721")
+  .option(
+    "--host <address>",
+    "Address to listen on. Default 127.0.0.1 (this machine only); 0.0.0.0 exposes TermLoop to your network, protected by an access token",
+    process.env.TERMLOOP_HOST || "127.0.0.1"
+  )
   .option("--no-open", "Don't open browser automatically")
   .action(async (opts) => {
     const port = parseInt(opts.port);
+    const host: string = opts.host;
 
     const cyan = (s: string) => `\x1b[36m${s}\x1b[0m`;
     const green = (s: string) => `\x1b[32m${s}\x1b[0m`;
@@ -51,7 +57,7 @@ program
 
     // Dynamic import from bundled server directory (inside dist/)
     const { createApp } = await dynamicImport("./server/main.js");
-    const { app, server, init } = await createApp(port);
+    const { app, server, init, token } = await createApp(port, host);
 
     // Static files must be registered BEFORE NestJS init,
     // otherwise NestJS's 404 handler intercepts them
@@ -88,10 +94,18 @@ program
       process.exit(1);
     });
 
-    server.listen(port, () => {
+    server.listen(port, host, () => {
       registerAsDaemon(port);
       const url = `http://localhost:${port}`;
       console.log(`  ${green("Ready!")} ${bold("TermLoop")} is running at ${cyan(url)}`);
+      if (token) {
+        // Exposed: other machines need the token. This machine never does.
+        const yellow = (s: string) => `\x1b[33m${s}\x1b[0m`;
+        const shown = host === "0.0.0.0" || host === "::" ? "<this-machine's-ip>" : host;
+        console.log(`\n  ${yellow("Exposed")} on ${bold(host)}:${port}. Other devices sign in with the access token:`);
+        console.log(`  ${cyan(`http://${shown}:${port}/?token=${token}`)}`);
+        console.log(`  ${dim("(also saved in ~/.termloop/auth-token; set TERMLOOP_TOKEN to choose your own)")}`);
+      }
       console.log(`\n  ${dim("Press")} ${dim(bold("Ctrl+C"))} ${dim("to stop")}\n`);
 
       if (opts.open !== false) {
