@@ -1,0 +1,52 @@
+{
+  "name": "termloop-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TermLoop desktop app — a native wrapper around the local TermLoop server",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "pnpm build && electron .",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "dist": "pnpm build && electron-builder"
+  },
+  "dependencies": {
+    "@termloop/client": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "electron": "^44.11.6",
+    "electron-builder": "^26.18.1",
+    "typescript": "^5.9.3"
+  },
+  "build": {
+    "appId": "io.betaversion.termloop",
+    "productName": "TermLoop",
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build"
+    },
+    "extraResources": [
+      {
+        "from": "../cli/dist",
+        "to": "cli"
+      }
+    ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.developer-tools"
+    },
+    "win": {
+      "icon": "build/icon.ico"
+    },
+    "linux": {
+      "icon": "build/icons",
+      "category": "Development"
+    }
+  }
+}
