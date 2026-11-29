@@ -20,6 +20,9 @@ export const connectionsApi = {
     }),
   delete: (id: string) =>
     request(`/connections/${id}`, { method: "DELETE" }),
+  /** Opens (or reuses) the server's shared SSH session without closing it. */
+  connect: (id: string) =>
+    request<{ connected: true }>(`/connections/${id}/connect`, { method: "POST" }),
   test: (id: string) =>
     request(`/connections/${id}/test`, { method: "POST" }),
   testDirect: (data: ServerConnectionInput) =>

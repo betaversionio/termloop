@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Monitor, Grid2, RowVertical } from "iconsax-react";
+import { DeveloperServer, StatesNoResults } from "@betaversion/icons-react";
+import { Grid2, RowVertical } from "iconsax-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import type { ServerConnection } from "@termloop/shared";
@@ -55,7 +56,12 @@ export function ServersPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Servers" description="Manage your remote servers">
+      <PageHeader
+        title="Servers"
+        eyebrow="Remote machines"
+        description="Manage your remote servers"
+        icon={<DeveloperServer size={36} />}
+      >
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-lg border border-border p-0.5">
             <Button
@@ -90,8 +96,8 @@ export function ServersPage() {
           ))}
         </div>
       ) : connections.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <Monitor size={48} color="currentColor" variant="Linear" className="text-muted-foreground/50 mb-4" />
+        <div className="flex flex-col items-center justify-center py-20 text-center animate-rise">
+          <DeveloperServer size={96} className="mb-4" />
           <h2 className="text-lg font-semibold">No servers yet</h2>
           <p className="text-muted-foreground mb-6 max-w-sm">
             Add your first server to start managing it through the browser.
@@ -99,8 +105,8 @@ export function ServersPage() {
           <AddServerDropdown />
         </div>
       ) : filteredConnections.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <Monitor size={48} color="currentColor" variant="Linear" className="text-muted-foreground/50 mb-4" />
+        <div className="flex flex-col items-center justify-center py-20 text-center animate-rise">
+          <StatesNoResults size={96} className="mb-4" />
           <h2 className="text-lg font-semibold">No matching servers</h2>
           <p className="text-muted-foreground max-w-sm">
             No servers have any of the selected tags.
@@ -108,12 +114,14 @@ export function ServersPage() {
         </div>
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredConnections.map((conn) => (
-            <ServerCard
-              key={conn.id}
-              connection={conn}
-              onDelete={(id) => deleteMutation.mutate(id)}
-            />
+          {filteredConnections.map((conn, i) => (
+            // Cards rise in one after another (capped so long lists don't drag).
+            <div key={conn.id} className="h-full animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 50}ms` }}>
+              <ServerCard
+                connection={conn}
+                onDelete={(id) => deleteMutation.mutate(id)}
+              />
+            </div>
           ))}
         </div>
       ) : (

@@ -1,6 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
 import {
-  Monitor,
   Trash,
   Edit2,
   CommandSquare,
@@ -21,6 +20,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useConnectionDialog } from '@/features/servers';
 import type { ServerConnection } from '@termloop/shared';
+import { OsAvatar } from './os-icon';
+import { useAuthLabel } from './use-key-name';
 
 interface ServerCardProps {
   connection: ServerConnection;
@@ -34,12 +35,13 @@ const quickActions = [
 ] as const;
 
 export function ServerCard({ connection: conn, onDelete }: ServerCardProps) {
+  const authLabel = useAuthLabel(conn.authMethod, conn.keychainKeyId);
   const navigate = useNavigate();
   const { openEditDialog } = useConnectionDialog();
 
   return (
     <Card
-      className="group relative overflow-hidden border transition-all hover:shadow-md cursor-pointer"
+      className="group relative flex h-full flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_12px_32px_-14px_hsl(var(--primary)/0.55)] cursor-pointer"
       onClick={() => navigate({ to: '/server/$id', params: { id: conn.id } })}
     >
       {/* {conn.color && (
@@ -51,22 +53,10 @@ export function ServerCard({ connection: conn, onDelete }: ServerCardProps) {
 
       <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-4 pl-5 pb-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10"
-            style={
-              conn.color ? { backgroundColor: `${conn.color}15` } : undefined
-            }
-          >
-            <Monitor
-              size={20}
-              color={conn.color || 'currentColor'}
-              variant="Bulk"
-              className={!conn.color ? 'text-primary' : undefined}
-            />
-          </div>
+          <OsAvatar systemInfo={conn.systemInfo} size={40} color={conn.color} />
           <div className="min-w-0">
             <h3 className="font-semibold text-lg truncate">{conn.name}</h3>
-            <p className="text-xs text-muted-foreground truncate mt-0.5">
+            <p className="font-mono text-xs text-muted-foreground truncate mt-0.5">
               {conn.username}@{conn.host}
               <span className="text-muted-foreground/60">:{conn.port}</span>
             </p>
@@ -106,13 +96,18 @@ export function ServerCard({ connection: conn, onDelete }: ServerCardProps) {
 
       <CardContent className="px-4 pl-5 py-3">
         <div className="flex items-center gap-1.5 flex-wrap">
+          {conn.systemInfo?.distro && conn.systemInfo.distro !== 'Unknown' && (
+            <Badge variant="secondary" className="text-[12px]">
+              {conn.systemInfo.distro}
+            </Badge>
+          )}
           <Badge variant="secondary" className="text-[12px] gap-1">
             {conn.authMethod === 'key' ? (
               <Key size={10} color="currentColor" />
             ) : (
               <Lock size={10} color="currentColor" />
             )}
-            {conn.authMethod === 'key' ? 'SSH Key' : 'Password'}
+            <span className="max-w-[12rem] truncate">{authLabel}</span>
           </Badge>
           {conn.tags?.map((tag) => (
             <Badge key={tag} variant="outline" className="text-[12px]">

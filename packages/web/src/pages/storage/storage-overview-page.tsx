@@ -1,4 +1,5 @@
 import type { StorageCredential } from "@termloop/shared";
+import { DeveloperDatabase } from "@betaversion/icons-react";
 import { Badge } from "@/components/ui/badge";
 import { StorageStatsBar } from "@/features/storage/components/storage-stats-bar";
 import { useStorageBucketList } from "@/features/storage/hooks/use-storage-explorer";
@@ -72,7 +73,8 @@ export function StorageOverviewPage({ credential }: StorageOverviewPageProps) {
             ))}
           </div>
         ) : buckets.length === 0 ? (
-          <div className="rounded-lg border border-border bg-card p-6 text-center text-muted-foreground">
+          <div className="flex flex-col items-center rounded-lg border border-border bg-card p-6 text-center text-muted-foreground">
+            <DeveloperDatabase size={56} className="mb-2" />
             <p className="text-sm">No buckets found for this credential</p>
           </div>
         ) : (

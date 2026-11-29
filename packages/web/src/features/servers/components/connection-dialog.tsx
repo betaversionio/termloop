@@ -11,7 +11,9 @@ import {
   useTestConnectionDirect,
 } from "../hooks/use-connections";
 import { connectionsApi } from "../api";
-import { useKeychain } from "@/features/keychain";
+import { useCreateKey, useKeychain } from "@/features/keychain";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "@/hooks/use-toast";
 import { CustomDialog } from "@/components/ui/custom-dialog";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldError, FieldGroup } from "@/components/ui/field";
@@ -90,6 +92,9 @@ export function ConnectionDialog({
   const isPending = isEdit ? updateMutation.isPending : createMutation.isPending;
   const { data: keychainData } = useKeychain();
   const keychainKeys = keychainData?.data ?? [];
+  const createKey = useCreateKey();
+  // Pasted keys can be saved to the Keychain so other servers can reuse them.
+  const [saveToKeychain, setSaveToKeychain] = useState(true);
   const [testResult, setTestResult] = useState<{
     success: boolean;
     message: string;
@@ -118,6 +123,7 @@ export function ConnectionDialog({
   useEffect(() => {
     if (open && !editConnection) {
       setTestResult(null);
+      setSaveToKeychain(true);
       reset(defaults);
     }
   }, [open, editConnection, reset]);
@@ -150,8 +156,23 @@ export function ConnectionDialog({
     tags: data.tags.length > 0 ? data.tags : undefined,
   });
 
-  const onSubmit = handleSubmit((data) => {
-    const payload = buildPayload(data);
+  const onSubmit = handleSubmit(async (data) => {
+    let payload = buildPayload(data);
+
+    // Pasted key + "Save to Keychain": store it first, then link the server to it.
+    if (data.authMethod === "key" && !data.keychainKeyId && data.privateKey && saveToKeychain) {
+      const res = await createKey.mutateAsync({
+        name: `${data.name} key`,
+        type: "text",
+        keyContent: data.privateKey,
+      });
+      if (!res.success || !res.data) {
+        toast({ variant: "destructive", title: "Couldn't save the key", description: res.error });
+        return;
+      }
+      payload = { ...payload, keychainKeyId: res.data.id, privateKey: undefined };
+    }
+
     if (isEdit) {
       updateMutation.mutate(
         { id: editConnection.id, data: payload },
@@ -306,9 +327,9 @@ export function ConnectionDialog({
           </Field>
         ) : (
           <>
-            {keychainKeys.length > 0 && (
+            {/* Always offered, so the Keychain is discoverable from here */}
               <Field>
-                <FieldLabel>Keychain Key</FieldLabel>
+                <FieldLabel>Key</FieldLabel>
                 <Controller
                   control={control}
                   name="keychainKeyId"
@@ -323,9 +344,7 @@ export function ConnectionDialog({
                         <SelectValue placeholder="Select a stored key..." />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">
-                          None (paste manually)
-                        </SelectItem>
+                        <SelectItem value="none">Paste a key</SelectItem>
                         {keychainKeys.map((k) => (
                           <SelectItem key={k.id} value={k.id}>
                             {k.name}
@@ -336,7 +355,6 @@ export function ConnectionDialog({
                   )}
                 />
               </Field>
-            )}
 
             {!keychainKeyId && (
               <Field data-invalid={!!errors.privateKey}>
@@ -348,6 +366,13 @@ export function ConnectionDialog({
                   {...register("privateKey")}
                 />
                 <FieldError errors={[errors.privateKey]} />
+                <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+                  <Checkbox
+                    checked={saveToKeychain}
+                    onCheckedChange={(v) => setSaveToKeychain(v === true)}
+                  />
+                  Save to Keychain so other servers can reuse this key
+                </label>
               </Field>
             )}
           </>

@@ -19,6 +19,7 @@ import {
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import type { SSHKey } from "@termloop/shared";
+import { cn } from "@/lib/utils";
 
 dayjs.extend(relativeTime);
 
@@ -26,11 +27,13 @@ interface KeyCardProps {
   sshKey: SSHKey;
   onEdit: (key: SSHKey) => void;
   onDelete: (id: string) => void;
+  /** Names of the servers that log in with this key. */
+  usedBy: string[];
 }
 
-export function KeyCard({ sshKey, onEdit, onDelete }: KeyCardProps) {
+export function KeyCard({ sshKey, onEdit, onDelete, usedBy }: KeyCardProps) {
   return (
-    <Card className="group relative overflow-hidden border transition-all hover:shadow-md">
+    <Card className="group relative flex h-full flex-col overflow-hidden border transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_12px_32px_-14px_hsl(var(--primary)/0.55)]">
       <CardHeader className="flex-row items-start justify-between gap-3 space-y-0 p-4 pl-5 pb-0">
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
@@ -38,7 +41,7 @@ export function KeyCard({ sshKey, onEdit, onDelete }: KeyCardProps) {
           </div>
           <div className="min-w-0">
             <h3 className="font-semibold text-lg truncate">{sshKey.name}</h3>
-            <p className="text-xs text-muted-foreground truncate mt-0.5">
+            <p className={cn("text-xs text-muted-foreground truncate mt-0.5", sshKey.type === "path" && "font-mono")}>
               {sshKey.type === "path" ? sshKey.keyPath : "Key stored securely"}
             </p>
           </div>
@@ -70,7 +73,7 @@ export function KeyCard({ sshKey, onEdit, onDelete }: KeyCardProps) {
         </DropdownMenu>
       </CardHeader>
 
-      <CardContent className="px-4 pl-5 py-3">
+      <CardContent className="flex-1 space-y-2.5 px-4 pl-5 py-3">
         <div className="flex items-center gap-1.5 flex-wrap">
           <Badge variant="secondary" className="text-[12px] gap-1">
             {sshKey.type === "path" ? (
@@ -80,6 +83,22 @@ export function KeyCard({ sshKey, onEdit, onDelete }: KeyCardProps) {
             )}
             {sshKey.type === "path" ? "File Path" : "Stored Key"}
           </Badge>
+        </div>
+        {/* Where it's used */}
+        <div className="text-xs">
+          {usedBy.length === 0 ? (
+            <span className="text-muted-foreground">Not used by any server yet</span>
+          ) : (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-muted-foreground">Used by</span>
+              {usedBy.slice(0, 3).map((name) => (
+                <span key={name} className="rounded-full bg-primary/10 px-2 py-0.5 font-medium text-primary">
+                  {name}
+                </span>
+              ))}
+              {usedBy.length > 3 && <span className="text-muted-foreground">+{usedBy.length - 3} more</span>}
+            </div>
+          )}
         </div>
       </CardContent>
 

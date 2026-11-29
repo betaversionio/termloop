@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { DeveloperCloud } from '@betaversion/icons-react';
 import { useNavigate } from '@tanstack/react-router';
-import { CloudConnection, Add } from 'iconsax-react';
+import { Add } from 'iconsax-react';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/shared/page-header';
 import { toast } from '@/hooks/use-toast';
@@ -48,6 +49,7 @@ export function StorageListPage() {
       onSuccess: (res) => {
         if (res.success) {
           toast({
+            variant: 'success',
             title: 'Connection successful',
             description: 'Credentials are valid and working',
           });
@@ -73,7 +75,9 @@ export function StorageListPage() {
     <div className="space-y-6">
       <PageHeader
         title="Storage"
+        eyebrow="Cloud buckets"
         description="Manage your cloud storage credentials"
+        icon={<DeveloperCloud size={36} />}
       >
         <Button onClick={openAdd}>
           <Add size={18} color="currentColor" />
@@ -91,13 +95,8 @@ export function StorageListPage() {
           ))}
         </div>
       ) : credentials.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <CloudConnection
-            size={48}
-            color="currentColor"
-            variant="Linear"
-            className="text-muted-foreground/50 mb-4"
-          />
+        <div className="flex flex-col items-center justify-center py-20 text-center animate-rise">
+          <DeveloperCloud size={96} className="mb-4" />
           <h2 className="text-lg font-semibold">No bucket credentials yet</h2>
           <p className="text-muted-foreground mb-6 max-w-sm">
             Store your cloud storage credentials for S3, R2, MinIO, or Google

@@ -2,15 +2,19 @@
 
 import * as React from "react";
 
-const TOAST_LIMIT = 1;
-const TOAST_REMOVE_DELAY = 1000000;
+/** How many toasts can stack at once (newest on top). */
+const TOAST_LIMIT = 3;
+/** How long a closed toast stays mounted, so its exit animation can finish. */
+const TOAST_REMOVE_DELAY = 1000;
 
 type ToasterToast = {
   id: string;
   title?: React.ReactNode;
   description?: React.ReactNode;
   action?: React.ReactElement;
-  variant?: "default" | "destructive";
+  variant?: "default" | "success" | "destructive";
+  /** Auto-close after this many ms (default 5000). */
+  duration?: number;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 };

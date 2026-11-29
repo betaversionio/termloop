@@ -152,6 +152,7 @@ export function FilesPage({ connectionId }: FilesPageProps) {
       {
         onSuccess: () => {
           toast({
+            variant: "success",
             title: deleteTarget.isDir ? "Folder deleted" : "File deleted",
             description: `"${deleteTarget.name}" has been deleted`,
           });

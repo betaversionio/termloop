@@ -173,7 +173,7 @@ export function StorageExplorerPage({
     if (deleteTarget.type === "file") {
       deleteMutation.mutate(deleteTarget.key, {
         onSuccess: () => {
-          toast({ title: "File deleted", description: `"${deleteTarget.name}" has been deleted` });
+          toast({ variant: "success", title: "File deleted", description: `"${deleteTarget.name}" has been deleted` });
           setDeleteTarget(null);
         },
         onError: () => {
@@ -184,7 +184,7 @@ export function StorageExplorerPage({
     } else {
       deleteFolderMutation.mutate(deleteTarget.prefix, {
         onSuccess: () => {
-          toast({ title: "Folder deleted", description: `"${deleteTarget.name}" and its contents have been deleted` });
+          toast({ variant: "success", title: "Folder deleted", description: `"${deleteTarget.name}" and its contents have been deleted` });
           setDeleteTarget(null);
         },
         onError: () => {

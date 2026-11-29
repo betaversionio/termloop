@@ -2,7 +2,8 @@ import { useParams, useLocation } from "@tanstack/react-router";
 import { Category, Setting2, Bucket, type Icon } from "iconsax-react";
 import { cn } from "@/lib/utils";
 import { SidebarShell } from "@/components/ui/sidebar";
-import { SidebarHeader } from "@/components/layout/sidebar/sidebar-header";
+import { DeveloperCloud } from "@betaversion/icons-react";
+import { useStorageCredential } from "@/features/storage/hooks/use-storage-credential";
 import { SidebarNavGroup } from "@/components/layout/sidebar/sidebar-nav-group";
 import { SidebarNavLink } from "@/components/layout/sidebar/sidebar-nav-link";
 import { useSidebar } from "@/components/layout/sidebar/sidebar-context";
@@ -20,11 +21,20 @@ const tabs: TabItem[] = [
   { icon: Setting2, label: "Settings", value: "settings" },
 ];
 
+const PROVIDER_LABELS: Record<string, string> = {
+  s3: "Amazon S3",
+  r2: "Cloudflare R2",
+  minio: "MinIO",
+  other: "S3-compatible",
+  gcs: "Google Cloud Storage",
+};
+
 export function StorageSidebar() {
   const { collapsed } = useSidebar();
   const { id } = useParams({ strict: false });
   const pathname = useLocation({ select: (l) => l.pathname });
 
+  const credential = useStorageCredential(id ?? "");
   const { data: bucketsData, isLoading: bucketsLoading } = useStorageBucketList(id!);
   const buckets = bucketsData?.data ?? [];
 
@@ -36,7 +46,26 @@ export function StorageSidebar() {
 
   return (
     <SidebarShell>
-      <SidebarHeader />
+      {/* Whose sidebar this is: the storage credential being browsed */}
+      {credential && (
+        <div
+          className={cn(
+            "mx-2 mt-1 flex items-center gap-2.5 rounded-xl border border-border bg-background/60 shadow-sm",
+            collapsed ? "justify-center p-1.5" : "p-2.5",
+          )}
+          title={collapsed ? credential.name : undefined}
+        >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+            <DeveloperCloud size={26} />
+          </div>
+          {!collapsed && (
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold leading-tight">{credential.name}</div>
+              <div className="truncate text-[11px] text-muted-foreground">{PROVIDER_LABELS[credential.provider] ?? "Cloud storage"}</div>
+            </div>
+          )}
+        </div>
+      )}
 
       <nav
         className={cn(

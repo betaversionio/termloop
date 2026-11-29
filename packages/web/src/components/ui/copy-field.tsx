@@ -14,7 +14,7 @@ export function CopyField({ value, className }: CopyFieldProps) {
   const handleCopy = async () => {
     await navigator.clipboard.writeText(value);
     setCopied(true);
-    toast({ title: 'Copied to clipboard' });
+    toast({ variant: 'success', title: 'Copied to clipboard', duration: 2000 });
     setTimeout(() => setCopied(false), 1500);
   };
 

@@ -1,11 +1,9 @@
 import { SidebarShell } from '@/components/ui/sidebar';
-import { SidebarHeader } from './sidebar-header';
 import { SidebarNav } from './sidebar-nav';
 
 export function Sidebar() {
   return (
     <SidebarShell>
-      <SidebarHeader />
       <SidebarNav />
     </SidebarShell>
   );

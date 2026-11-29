@@ -35,9 +35,14 @@ export function SidebarNavLink({
       rel={newTab ? "noopener noreferrer" : undefined}
       onClick={() => setMobileOpen(false)}
       className={cn(
-        "flex w-full items-center rounded-md text-sm font-normal transition-colors",
+        "relative flex w-full items-center rounded-md text-sm font-normal transition-colors",
         isActive
-          ? "bg-[hsl(210,10%,89%)] dark:bg-accent/80 shadow-glass"
+          ? cn(
+              // Amber tint + hairline, and a short bar on the inner left edge (hidden when collapsed).
+              "bg-primary/10 font-medium text-foreground ring-1 ring-inset ring-primary/20",
+              !collapsed &&
+                "before:absolute before:top-1/2 before:left-0 before:h-4 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-primary",
+            )
           : "text-muted-foreground hover:bg-muted hover:text-foreground",
         collapsed ? "justify-center px-2" : "gap-3 px-3",
         size === "sm" ? "gap-2.5 py-1.5" : "py-2",
@@ -47,7 +52,7 @@ export function SidebarNavLink({
         size={collapsed ? 22 : size === "sm" ? 16 : 20}
         color="currentColor"
         variant={isActive ? "Bulk" : "Linear"}
-        className="shrink-0"
+        className={cn("shrink-0", isActive && "text-primary")}
       />
       {!collapsed && <span className="truncate">{label}</span>}
     </Link>

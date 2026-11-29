@@ -36,8 +36,9 @@ const s3Schema = z.object({
   type: z.literal('s3'),
   name: z.string().min(1, 'Name is required'),
   provider: z.enum(['s3', 'r2', 'minio', 'other']),
-  endpointUrl: z.string().min(1, 'Endpoint URL is required'),
-  region: z.string().min(1, 'Region is required'),
+  // Required per provider below: AWS can derive the endpoint from the region, R2 has no region.
+  endpointUrl: z.string(),
+  region: z.string(),
   accessKeyId: z.string().min(1, 'Access Key ID is required'),
   secretAccessKey: z.string().min(1, 'Secret Access Key is required'),
   defaultBucket: z.string(),
@@ -51,7 +52,74 @@ const gcsSchema = z.object({
   defaultBucket: z.string(),
 });
 
-const bucketSchema = z.discriminatedUnion('type', [s3Schema, gcsSchema]);
+const bucketSchema = z
+  .discriminatedUnion('type', [s3Schema, gcsSchema])
+  .superRefine((data, ctx) => {
+    if (data.type !== 's3') return;
+    if (data.provider !== 's3' && !data.endpointUrl.trim()) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['endpointUrl'],
+        message: data.provider === 'r2' ? 'Account ID is required' : 'Endpoint URL is required',
+      });
+    }
+    if (data.provider === 's3' && !data.region.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['region'], message: 'Region is required for AWS S3' });
+    }
+  });
+
+/** Per-provider labels and hints for the endpoint and region fields. */
+const PROVIDER_HINTS = {
+  s3: {
+    endpointLabel: 'Endpoint URL (optional)',
+    endpointPlaceholder: 'Leave empty for AWS',
+    endpointHint: 'Only needed for a custom endpoint; AWS picks one from the region.',
+    regionPlaceholder: 'us-east-1',
+  },
+  r2: {
+    endpointLabel: 'Account ID',
+    endpointPlaceholder: '32-character ID, e.g. 0123456789abcdef0123456789abcdef',
+    endpointHint:
+      'In the Cloudflare dashboard: R2 → Overview → Account Details. Pasting the full S3 API URL works too. R2 has no regions, so none is needed.',
+    regionPlaceholder: '',
+  },
+  minio: {
+    endpointLabel: 'Endpoint URL',
+    endpointPlaceholder: 'http://localhost:9000',
+    endpointHint: '',
+    regionPlaceholder: 'us-east-1 (optional)',
+  },
+  other: {
+    endpointLabel: 'Endpoint URL',
+    endpointPlaceholder: 'https://s3.example.com',
+    endpointHint: '',
+    regionPlaceholder: 'us-east-1 (optional)',
+  },
+} as const;
+
+/**
+ * Tidies an endpoint: a bare R2 account ID becomes its URL, a missing scheme gets https://,
+ * and a bucket path on the end (common when copying an R2 URL) is split off as the bucket.
+ */
+function normalizeEndpoint(provider: string, raw: string): { endpoint: string; bucket?: string } {
+  let value = raw.trim();
+  if (!value) return { endpoint: '' };
+  if (provider === 'r2' && /^[a-f0-9]{32}$/i.test(value)) {
+    return { endpoint: `https://${value}.r2.cloudflarestorage.com` };
+  }
+  if (!/^https?:\/\//i.test(value)) {
+    // Local servers (MinIO on your machine) usually run without TLS.
+    const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(value);
+    value = `${local ? 'http' : 'https'}://${value}`;
+  }
+  try {
+    const url = new URL(value);
+    const bucket = url.pathname.split('/').filter(Boolean)[0];
+    return { endpoint: url.origin, bucket: bucket ? decodeURIComponent(bucket) : undefined };
+  } catch {
+    return { endpoint: value };
+  }
+}
 
 type BucketFormValues = z.infer<typeof bucketSchema>;
 
@@ -136,7 +204,10 @@ export function StorageDialog({
           type: 's3',
           name: cred.name,
           provider: cred.provider,
-          endpointUrl: cred.endpointUrl,
+          endpointUrl:
+            cred.provider === 'r2'
+              ? (cred.endpointUrl.match(/^https:\/\/([a-f0-9]{32})\.r2\.cloudflarestorage\.com\/?$/i)?.[1] ?? cred.endpointUrl)
+              : cred.endpointUrl,
           region: cred.region,
           accessKeyId: cred.accessKeyId,
           secretAccessKey: cred.secretAccessKey ?? '',
@@ -148,6 +219,8 @@ export function StorageDialog({
   }, [open, editCredential, fullData, reset]);
 
   const credType = watch('type');
+  const provider = (credType === 's3' ? watch('provider' as never) : 's3') as keyof typeof PROVIDER_HINTS;
+  const hints = PROVIDER_HINTS[provider] ?? PROVIDER_HINTS.other;
   const inputMode =
     credType === 'gcs' ? ((watch as any)('inputMode') as string) : undefined;
 
@@ -173,15 +246,16 @@ export function StorageDialog({
         defaultBucket: data.defaultBucket || undefined,
       };
     }
+    const { endpoint, bucket } = normalizeEndpoint(data.provider, data.endpointUrl);
     return {
       type: 's3',
       name: data.name,
       provider: data.provider,
-      endpointUrl: data.endpointUrl,
-      region: data.region,
+      endpointUrl: endpoint,
+      region: data.provider === 'r2' ? 'auto' : data.region.trim(),
       accessKeyId: data.accessKeyId,
       secretAccessKey: data.secretAccessKey,
-      defaultBucket: data.defaultBucket || undefined,
+      defaultBucket: data.defaultBucket || bucket || undefined,
     };
   };
 
@@ -332,24 +406,31 @@ export function StorageDialog({
             </Field>
 
             <Field data-invalid={!!(errors as any).endpointUrl}>
-              <FieldLabel htmlFor="bucket-endpoint">Endpoint URL</FieldLabel>
+              <FieldLabel htmlFor="bucket-endpoint">{hints.endpointLabel}</FieldLabel>
               <Input
                 id="bucket-endpoint"
-                placeholder="https://s3.amazonaws.com"
+                placeholder={hints.endpointPlaceholder}
+                className="font-mono text-sm"
                 {...register('endpointUrl')}
               />
+              {hints.endpointHint && (
+                <p className="text-xs text-muted-foreground">{hints.endpointHint}</p>
+              )}
               <FieldError errors={[(errors as any).endpointUrl]} />
             </Field>
 
-            <Field data-invalid={!!(errors as any).region}>
-              <FieldLabel htmlFor="bucket-region">Region</FieldLabel>
-              <Input
-                id="bucket-region"
-                placeholder="us-east-1"
-                {...register('region')}
-              />
-              <FieldError errors={[(errors as any).region]} />
-            </Field>
+            {provider !== 'r2' && (
+              <Field data-invalid={!!(errors as any).region}>
+                <FieldLabel htmlFor="bucket-region">Region</FieldLabel>
+                <Input
+                  id="bucket-region"
+                  placeholder={hints.regionPlaceholder}
+                  className="font-mono text-sm"
+                  {...register('region')}
+                />
+                <FieldError errors={[(errors as any).region]} />
+              </Field>
+            )}
 
             <Field data-invalid={!!(errors as any).accessKeyId}>
               <FieldLabel htmlFor="bucket-access-key">Access Key ID</FieldLabel>
@@ -434,13 +515,19 @@ export function StorageDialog({
 
         <Field>
           <FieldLabel htmlFor="bucket-default">
-            Default Bucket (optional)
+            Default Bucket {provider === 'r2' ? '(needed for bucket-scoped tokens)' : '(optional)'}
           </FieldLabel>
           <Input
             id="bucket-default"
             placeholder="my-bucket"
             {...register('defaultBucket')}
           />
+          {credType === 's3' && provider === 'r2' && (
+            <p className="text-xs text-muted-foreground">
+              If your R2 API token only has access to specific buckets, enter one here: such
+              tokens can&apos;t list buckets.
+            </p>
+          )}
         </Field>
       </FieldGroup>
     </CustomDialog>

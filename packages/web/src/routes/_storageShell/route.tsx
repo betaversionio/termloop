@@ -1,6 +1,8 @@
+import { useEffect } from "react";
 import { createFileRoute, Link, Outlet, useParams } from "@tanstack/react-router";
+import { openTab } from "@/features/servers/components/server-tabs-context";
 import { SidebarProvider } from "@/components/layout/sidebar/sidebar-context";
-import { PageHeader } from "@/components/ui/page-header";
+import { AppFrame } from "@/components/layout/app-frame";
 import {
   Breadcrumb,
   BreadcrumbList,
@@ -21,7 +23,7 @@ function StorageHeader() {
   const credential = useStorageCredential(id ?? "");
 
   return (
-    <PageHeader>
+    <div className="flex h-11 shrink-0 items-center border-b border-border px-6">
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
@@ -39,22 +41,22 @@ function StorageHeader() {
           )}
         </BreadcrumbList>
       </Breadcrumb>
-    </PageHeader>
+    </div>
   );
 }
 
 function StorageShell() {
+  const { id } = useParams({ strict: false });
+  // Every storage credential you open gets a tab in the top bar, like servers do.
+  useEffect(() => {
+    if (id) openTab(id, "storage");
+  }, [id]);
+
   return (
     <SidebarProvider>
-      <div className="fixed inset-0 flex bg-background md:bg-sidebar">
-        <StorageSidebar />
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:mt-3 md:rounded-tl-2xl md:border-l md:border-t md:border-border">
-          <StorageHeader />
-          <main className="flex-1 overflow-y-auto p-6">
-            <Outlet />
-          </main>
-        </div>
-      </div>
+      <AppFrame sidebar={<StorageSidebar />} subheader={<StorageHeader />} mainClassName="p-6">
+        <Outlet />
+      </AppFrame>
     </SidebarProvider>
   );
 }

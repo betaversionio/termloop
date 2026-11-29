@@ -7,9 +7,10 @@ interface TerminalSettings {
   themeName: string;
 }
 
-export function useTerminal(connectionId: string, settings: TerminalSettings) {
+/** `paneKey` picks which pane's shell (the connectionId itself for the main terminal). */
+export function useTerminal(connectionId: string, settings: TerminalSettings, paneKey: string = connectionId) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const session = getOrCreateSession(connectionId, settings);
+  const session = getOrCreateSession(connectionId, settings, paneKey);
 
   // Kept as stable ref objects (mutated in place) rather than fresh literals so consumers'
   // own useCallback/useMemo dependency arrays don't churn every render.
@@ -48,11 +49,11 @@ export function useTerminal(connectionId: string, settings: TerminalSettings) {
       window.removeEventListener('resize', debouncedFit);
       resizeObserver.disconnect();
     };
-  }, [connectionId, session]);
+  }, [paneKey, session]);
 
   useEffect(() => {
-    applySettings(connectionId, settings);
-  }, [connectionId, settings.fontSize, settings.fontFamily, settings.themeName]);
+    applySettings(paneKey, settings);
+  }, [paneKey, settings.fontSize, settings.fontFamily, settings.themeName]);
 
   return { containerRef, termRef, wsRef };
 }

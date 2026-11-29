@@ -12,6 +12,13 @@ interface TerminalSettings {
 }
 
 export interface TerminalSession {
+  /** The server this shell runs on. */
+  connectionId: string;
+  /** The server-side shell this pane is attached to, learned from terminal:connected — lets a
+   * reconnect resume exactly this shell rather than "any shell for this server". */
+  sessionId?: string;
+  /** Split panes ask for a brand-new shell instead of attaching to an existing one. */
+  fresh: boolean;
   term: Terminal;
   /** Mutable — reconnection swaps this out for a fresh socket. Always read this, never
    * close over the WebSocket instance from when a session/connection was created, or a
@@ -43,7 +50,8 @@ function resolveTheme(name: string): ITheme {
 }
 
 /**
- * Live terminal sessions, keyed by connectionId — module-level (not React state) so a
+ * Live terminal sessions, keyed by pane key — the connectionId for a server's main terminal,
+ * `${connectionId}#n` for split panes (see terminal-panes.ts). Module-level (not React state) so a
  * session survives regardless of which page/route is currently mounted, including
  * navigating clear away from the server workspace. A UI component "attaches" to a session
  * via attachSession(); detaching (unmounting) never disposes the session — only
@@ -52,6 +60,9 @@ function resolveTheme(name: string): ITheme {
  * auto-reconnects with backoff unless the session was explicitly closed.
  */
 const sessions = new Map<string, TerminalSession>();
+
+/** Placeholder session id that never exists server-side, so attach fails and a new shell opens. */
+const NEW_SHELL = "__new__";
 
 function connectSocket(session: TerminalSession, connectionId: string, isReconnect: boolean) {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -62,7 +73,11 @@ function connectSocket(session: TerminalSession, connectionId: string, isReconne
 
   ws.onopen = () => {
     session.reconnectAttempts = 0;
-    const msg: WsMessage = { type: "terminal:attach", connectionId };
+    const msg: WsMessage = {
+      type: "terminal:attach",
+      connectionId,
+      sessionId: session.sessionId ?? (session.fresh ? NEW_SHELL : undefined),
+    };
     ws.send(JSON.stringify(msg));
     if (isReconnect) session.term.writeln("\r\n\x1b[32mReconnected.\x1b[0m");
   };
@@ -74,6 +89,7 @@ function connectSocket(session: TerminalSession, connectionId: string, isReconne
         if (msg.data) session.term.write(msg.data);
         break;
       case "terminal:connected":
+        if (msg.sessionId) session.sessionId = msg.sessionId;
         session.term.focus();
         break;
       case "terminal:error":
@@ -110,8 +126,12 @@ function scheduleReconnect(session: TerminalSession, connectionId: string) {
   }, delay);
 }
 
-export function getOrCreateSession(connectionId: string, settings: TerminalSettings): TerminalSession {
-  const existing = sessions.get(connectionId);
+export function getOrCreateSession(
+  connectionId: string,
+  settings: TerminalSettings,
+  key: string = connectionId,
+): TerminalSession {
+  const existing = sessions.get(key);
   if (existing) return existing;
 
   const term = new Terminal({
@@ -132,6 +152,8 @@ export function getOrCreateSession(connectionId: string, settings: TerminalSetti
   container.style.height = "100%";
 
   const session: TerminalSession = {
+    connectionId,
+    fresh: key !== connectionId,
     term,
     ws: null as unknown as WebSocket, // set synchronously by connectSocket() below
     fitAddon,
@@ -158,7 +180,7 @@ export function getOrCreateSession(connectionId: string, settings: TerminalSetti
 
   connectSocket(session, connectionId, false);
 
-  sessions.set(connectionId, session);
+  sessions.set(key, session);
   return session;
 }
 
@@ -179,8 +201,8 @@ export function attachSession(session: TerminalSession, host: HTMLElement) {
   }
 }
 
-export function applySettings(connectionId: string, settings: TerminalSettings) {
-  const session = sessions.get(connectionId);
+export function applySettings(key: string, settings: TerminalSettings) {
+  const session = sessions.get(key);
   if (!session) return;
   session.term.options.fontSize = settings.fontSize;
   session.term.options.fontFamily = settings.fontFamily;
@@ -188,16 +210,23 @@ export function applySettings(connectionId: string, settings: TerminalSettings) 
   session.fitAddon.fit();
 }
 
-/** Explicitly ends a session (e.g. the user closed its tab) — closes the WS and disposes xterm. */
-export function closeSession(connectionId: string) {
-  const session = sessions.get(connectionId);
+/** Explicitly ends one pane's session — closes the WS and disposes xterm. */
+export function closePaneSession(key: string) {
+  const session = sessions.get(key);
   if (!session) return;
   session.intentionallyClosed = true;
   if (session.reconnectTimer) clearTimeout(session.reconnectTimer);
   session.ws.close();
   session.term.dispose();
   session.container.remove();
-  sessions.delete(connectionId);
+  sessions.delete(key);
+}
+
+/** Ends every terminal of a server, main and split panes (e.g. the user closed its tab). */
+export function closeSession(connectionId: string) {
+  for (const key of [...sessions.keys()]) {
+    if (key === connectionId || key.startsWith(`${connectionId}#`)) closePaneSession(key);
+  }
 }
 
 export function hasSession(connectionId: string): boolean {

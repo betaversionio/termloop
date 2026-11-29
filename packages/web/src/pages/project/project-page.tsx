@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { DeveloperCloud, DeveloperServer, StatesNoResults } from '@betaversion/icons-react';
 import { useParams, useNavigate } from '@tanstack/react-router';
 import { Edit2, Monitor, CloudConnection, Add, Trash } from 'iconsax-react';
 import type {
@@ -174,7 +175,8 @@ export function ProjectPage() {
 
   if (!project) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
+      <div className="flex flex-col items-center justify-center py-20 text-center animate-rise">
+        <StatesNoResults size={96} className="mb-4" />
         <p className="text-muted-foreground">Project not found</p>
         <Button
           variant="outline"
@@ -238,12 +240,7 @@ export function ProjectPage() {
         {projectServers.length === 0 ? (
           <Card className="border-dashed">
             <CardContent className="flex flex-col items-center justify-center py-8 text-center">
-              <Monitor
-                size={32}
-                color="currentColor"
-                variant="Linear"
-                className="text-muted-foreground/40 mb-2"
-              />
+              <DeveloperServer size={56} className="mb-2" />
               <p className="text-sm text-muted-foreground">
                 No servers in this project
               </p>
@@ -285,7 +282,7 @@ export function ProjectPage() {
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-semibold truncate">{conn.name}</h3>
-                      <p className="text-xs text-muted-foreground truncate">
+                      <p className="font-mono text-xs text-muted-foreground truncate">
                         {conn.username}@{conn.host}:{conn.port}
                       </p>
                     </div>
@@ -347,12 +344,7 @@ export function ProjectPage() {
         {projectBuckets.length === 0 ? (
           <Card className="border-dashed">
             <CardContent className="flex flex-col items-center justify-center py-8 text-center">
-              <CloudConnection
-                size={32}
-                color="currentColor"
-                variant="Linear"
-                className="text-muted-foreground/40 mb-2"
-              />
+              <DeveloperCloud size={56} className="mb-2" />
               <p className="text-sm text-muted-foreground">
                 No buckets in this project
               </p>

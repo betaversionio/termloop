@@ -14,6 +14,7 @@ import { Route as ServerShellRouteRouteImport } from './routes/_serverShell/rout
 import { Route as StorageShellRouteRouteImport } from './routes/_storageShell/route'
 import { Route as AppShellIndexRouteImport } from './routes/_appShell/index'
 import { Route as AppShellSplatRouteImport } from './routes/_appShell/$'
+import { Route as AppShellForwardsRouteImport } from './routes/_appShell/forwards'
 import { Route as AppShellKeychainRouteImport } from './routes/_appShell/keychain'
 import { Route as AppShellProjectsRouteImport } from './routes/_appShell/projects'
 import { Route as AppShellSettingsRouteImport } from './routes/_appShell/settings'
@@ -26,6 +27,7 @@ import { Route as ServerShellServerIdFilesRouteImport } from './routes/_serverSh
 import { Route as ServerShellServerIdMonitorRouteImport } from './routes/_serverShell/server/$id/monitor'
 import { Route as ServerShellServerIdOsRouteImport } from './routes/_serverShell/server/$id/os'
 import { Route as ServerShellServerIdOverviewRouteImport } from './routes/_serverShell/server/$id/overview'
+import { Route as ServerShellServerIdPortsRouteImport } from './routes/_serverShell/server/$id/ports'
 import { Route as ServerShellServerIdSettingsRouteImport } from './routes/_serverShell/server/$id/settings'
 import { Route as ServerShellServerIdTerminalRouteImport } from './routes/_serverShell/server/$id/terminal'
 import { Route as StorageShellStorageIdIndexRouteImport } from './routes/_storageShell/storage/$id/index'
@@ -53,6 +55,11 @@ const AppShellIndexRoute = AppShellIndexRouteImport.update({
 const AppShellSplatRoute = AppShellSplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => AppShellRouteRoute,
+} as any)
+const AppShellForwardsRoute = AppShellForwardsRouteImport.update({
+  id: '/forwards',
+  path: '/forwards',
   getParentRoute: () => AppShellRouteRoute,
 } as any)
 const AppShellKeychainRoute = AppShellKeychainRouteImport.update({
@@ -121,6 +128,12 @@ const ServerShellServerIdOverviewRoute =
     path: '/overview',
     getParentRoute: () => ServerShellServerIdRouteRoute,
   } as any)
+const ServerShellServerIdPortsRoute =
+  ServerShellServerIdPortsRouteImport.update({
+    id: '/ports',
+    path: '/ports',
+    getParentRoute: () => ServerShellServerIdRouteRoute,
+  } as any)
 const ServerShellServerIdSettingsRoute =
   ServerShellServerIdSettingsRouteImport.update({
     id: '/settings',
@@ -161,6 +174,7 @@ const StorageShellStorageIdBBucketRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AppShellIndexRoute
   '/$': typeof AppShellSplatRoute
+  '/forwards': typeof AppShellForwardsRoute
   '/keychain': typeof AppShellKeychainRoute
   '/projects': typeof AppShellProjectsRoute
   '/settings': typeof AppShellSettingsRoute
@@ -172,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/server/$id/monitor': typeof ServerShellServerIdMonitorRoute
   '/server/$id/os': typeof ServerShellServerIdOsRoute
   '/server/$id/overview': typeof ServerShellServerIdOverviewRoute
+  '/server/$id/ports': typeof ServerShellServerIdPortsRoute
   '/server/$id/settings': typeof ServerShellServerIdSettingsRoute
   '/server/$id/terminal': typeof ServerShellServerIdTerminalRoute
   '/storage/$id/overview': typeof StorageShellStorageIdOverviewRoute
@@ -183,6 +198,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppShellIndexRoute
   '/$': typeof AppShellSplatRoute
+  '/forwards': typeof AppShellForwardsRoute
   '/keychain': typeof AppShellKeychainRoute
   '/projects': typeof AppShellProjectsRoute
   '/settings': typeof AppShellSettingsRoute
@@ -192,6 +208,7 @@ export interface FileRoutesByTo {
   '/server/$id/monitor': typeof ServerShellServerIdMonitorRoute
   '/server/$id/os': typeof ServerShellServerIdOsRoute
   '/server/$id/overview': typeof ServerShellServerIdOverviewRoute
+  '/server/$id/ports': typeof ServerShellServerIdPortsRoute
   '/server/$id/settings': typeof ServerShellServerIdSettingsRoute
   '/server/$id/terminal': typeof ServerShellServerIdTerminalRoute
   '/storage/$id/overview': typeof StorageShellStorageIdOverviewRoute
@@ -206,6 +223,7 @@ export interface FileRoutesById {
   '/_serverShell': typeof ServerShellRouteRouteWithChildren
   '/_storageShell': typeof StorageShellRouteRouteWithChildren
   '/_appShell/$': typeof AppShellSplatRoute
+  '/_appShell/forwards': typeof AppShellForwardsRoute
   '/_appShell/keychain': typeof AppShellKeychainRoute
   '/_appShell/projects': typeof AppShellProjectsRoute
   '/_appShell/settings': typeof AppShellSettingsRoute
@@ -218,6 +236,7 @@ export interface FileRoutesById {
   '/_serverShell/server/$id/monitor': typeof ServerShellServerIdMonitorRoute
   '/_serverShell/server/$id/os': typeof ServerShellServerIdOsRoute
   '/_serverShell/server/$id/overview': typeof ServerShellServerIdOverviewRoute
+  '/_serverShell/server/$id/ports': typeof ServerShellServerIdPortsRoute
   '/_serverShell/server/$id/settings': typeof ServerShellServerIdSettingsRoute
   '/_serverShell/server/$id/terminal': typeof ServerShellServerIdTerminalRoute
   '/_storageShell/storage/$id/overview': typeof StorageShellStorageIdOverviewRoute
@@ -231,6 +250,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$'
+    | '/forwards'
     | '/keychain'
     | '/projects'
     | '/settings'
@@ -242,6 +262,7 @@ export interface FileRouteTypes {
     | '/server/$id/monitor'
     | '/server/$id/os'
     | '/server/$id/overview'
+    | '/server/$id/ports'
     | '/server/$id/settings'
     | '/server/$id/terminal'
     | '/storage/$id/overview'
@@ -253,6 +274,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/forwards'
     | '/keychain'
     | '/projects'
     | '/settings'
@@ -262,6 +284,7 @@ export interface FileRouteTypes {
     | '/server/$id/monitor'
     | '/server/$id/os'
     | '/server/$id/overview'
+    | '/server/$id/ports'
     | '/server/$id/settings'
     | '/server/$id/terminal'
     | '/storage/$id/overview'
@@ -275,6 +298,7 @@ export interface FileRouteTypes {
     | '/_serverShell'
     | '/_storageShell'
     | '/_appShell/$'
+    | '/_appShell/forwards'
     | '/_appShell/keychain'
     | '/_appShell/projects'
     | '/_appShell/settings'
@@ -287,6 +311,7 @@ export interface FileRouteTypes {
     | '/_serverShell/server/$id/monitor'
     | '/_serverShell/server/$id/os'
     | '/_serverShell/server/$id/overview'
+    | '/_serverShell/server/$id/ports'
     | '/_serverShell/server/$id/settings'
     | '/_serverShell/server/$id/terminal'
     | '/_storageShell/storage/$id/overview'
@@ -337,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof AppShellSplatRouteImport
+      parentRoute: typeof AppShellRouteRoute
+    }
+    '/_appShell/forwards': {
+      id: '/_appShell/forwards'
+      path: '/forwards'
+      fullPath: '/forwards'
+      preLoaderRoute: typeof AppShellForwardsRouteImport
       parentRoute: typeof AppShellRouteRoute
     }
     '/_appShell/keychain': {
@@ -423,6 +455,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServerShellServerIdOverviewRouteImport
       parentRoute: typeof ServerShellServerIdRouteRoute
     }
+    '/_serverShell/server/$id/ports': {
+      id: '/_serverShell/server/$id/ports'
+      path: '/ports'
+      fullPath: '/server/$id/ports'
+      preLoaderRoute: typeof ServerShellServerIdPortsRouteImport
+      parentRoute: typeof ServerShellServerIdRouteRoute
+    }
     '/_serverShell/server/$id/settings': {
       id: '/_serverShell/server/$id/settings'
       path: '/settings'
@@ -470,6 +509,7 @@ declare module '@tanstack/react-router' {
 
 interface AppShellRouteRouteChildren {
   AppShellSplatRoute: typeof AppShellSplatRoute
+  AppShellForwardsRoute: typeof AppShellForwardsRoute
   AppShellKeychainRoute: typeof AppShellKeychainRoute
   AppShellProjectsRoute: typeof AppShellProjectsRoute
   AppShellSettingsRoute: typeof AppShellSettingsRoute
@@ -480,6 +520,7 @@ interface AppShellRouteRouteChildren {
 
 const AppShellRouteRouteChildren: AppShellRouteRouteChildren = {
   AppShellSplatRoute: AppShellSplatRoute,
+  AppShellForwardsRoute: AppShellForwardsRoute,
   AppShellKeychainRoute: AppShellKeychainRoute,
   AppShellProjectsRoute: AppShellProjectsRoute,
   AppShellSettingsRoute: AppShellSettingsRoute,
@@ -497,6 +538,7 @@ interface ServerShellServerIdRouteRouteChildren {
   ServerShellServerIdMonitorRoute: typeof ServerShellServerIdMonitorRoute
   ServerShellServerIdOsRoute: typeof ServerShellServerIdOsRoute
   ServerShellServerIdOverviewRoute: typeof ServerShellServerIdOverviewRoute
+  ServerShellServerIdPortsRoute: typeof ServerShellServerIdPortsRoute
   ServerShellServerIdSettingsRoute: typeof ServerShellServerIdSettingsRoute
   ServerShellServerIdTerminalRoute: typeof ServerShellServerIdTerminalRoute
   ServerShellServerIdIndexRoute: typeof ServerShellServerIdIndexRoute
@@ -508,6 +550,7 @@ const ServerShellServerIdRouteRouteChildren: ServerShellServerIdRouteRouteChildr
     ServerShellServerIdMonitorRoute: ServerShellServerIdMonitorRoute,
     ServerShellServerIdOsRoute: ServerShellServerIdOsRoute,
     ServerShellServerIdOverviewRoute: ServerShellServerIdOverviewRoute,
+    ServerShellServerIdPortsRoute: ServerShellServerIdPortsRoute,
     ServerShellServerIdSettingsRoute: ServerShellServerIdSettingsRoute,
     ServerShellServerIdTerminalRoute: ServerShellServerIdTerminalRoute,
     ServerShellServerIdIndexRoute: ServerShellServerIdIndexRoute,

@@ -21,7 +21,7 @@ export function SidebarShell({ children }: SidebarShellProps) {
       {/* Desktop sidebar */}
       <aside
         className={cn(
-          'bg-sidebar hidden h-full flex-col pt-4 transition-all duration-300 md:flex',
+          'bg-sidebar hidden h-full flex-col pt-2 transition-all duration-300 md:flex',
           collapsed ? 'w-16' : 'w-64',
         )}
       >

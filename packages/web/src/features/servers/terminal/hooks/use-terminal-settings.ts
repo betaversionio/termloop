@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 
 const STORAGE_KEY = "termloop:terminal-settings";
 
@@ -24,20 +24,36 @@ function load(): TerminalSettings {
   }
 }
 
+/** Fired after a save so every mounted hook (Settings page, open terminals) picks it up. */
+const CHANGE_EVENT = "termloop:terminal-settings-change";
+
 function save(settings: TerminalSettings) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch {}
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 export function useTerminalSettings() {
   const [settings, setSettings] = useState<TerminalSettings>(load);
 
+  // Stay in sync with changes made elsewhere: this tab (Settings page) or other browser tabs.
+  useEffect(() => {
+    const sync = () => setSettings(load());
+    const onStorage = (e: StorageEvent) => e.key === STORAGE_KEY && sync();
+    window.addEventListener(CHANGE_EVENT, sync);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(CHANGE_EVENT, sync);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
   const update = useCallback(
     (patch: Partial<TerminalSettings>) => {
-      setSettings((prev) => {
-        const next = { ...prev, ...patch };
-        save(next);
-        return next;
-      });
+      const next = { ...load(), ...patch };
+      setSettings(next);
+      save(next);
     },
     [],
   );

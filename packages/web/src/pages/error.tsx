@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Danger } from "iconsax-react";
+import { StatesMaintenance } from "@betaversion/icons-react";
 import { Button } from "@/components/ui/button";
 
 export function ErrorPage({ error }: { error: unknown }) {
@@ -9,7 +9,7 @@ export function ErrorPage({ error }: { error: unknown }) {
 
   return (
     <div className="flex flex-col items-center justify-center h-full text-center py-20">
-      <Danger size={56} color="currentColor" variant="Linear" className="text-destructive/60 mb-6" />
+      <StatesMaintenance size={120} className="mb-6" />
       <h1 className="text-2xl font-bold tracking-tight">Something went wrong</h1>
       <p className="text-muted-foreground mt-2 max-w-md">{message}</p>
       <div className="flex gap-3 mt-6">

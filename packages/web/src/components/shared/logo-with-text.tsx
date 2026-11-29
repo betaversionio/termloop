@@ -1,4 +1,4 @@
-import { Logo } from '@/components/shared/logo';
+import { DeveloperTerminal } from '@betaversion/icons-react';
 import { cn } from '@/lib/utils';
 
 interface LogoWithTextProps {
@@ -14,9 +14,10 @@ export function LogoWithText({
 }: LogoWithTextProps) {
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <Logo className={cn('h-8 w-8 text-foreground', logoClassName)} />
+      {/* The app icon (packages/brand/icons/app-icon.svg), coloured by --icon-primary/secondary. */}
+      <DeveloperTerminal size={32} className={cn('shrink-0', logoClassName)} />
       <span
-        className={cn('text-lg font-semibold tracking-tight', textClassName)}
+        className={cn('text-lg font-extrabold tracking-tight', textClassName)}
       >
         TermLoop
       </span>
