@@ -29,6 +29,15 @@
       "problemMatcher": []
     },
     {
+      "label": "📚 dev:docs",
+      "detail": "Run the docs site (http://localhost:5180/termloop/)",
+      "type": "shell",
+      "command": "pnpm dev:docs",
+      "group": "build",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
       "label": "🔨 build",
       "detail": "Build all packages",
       "type": "shell",
@@ -53,6 +62,30 @@
       "type": "shell",
       "command": "npx turbo build --filter=termloop-vscode",
       "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "📚 build:docs",
+      "detail": "Build the docs site for GitHub Pages (apps/docs/dist)",
+      "type": "shell",
+      "command": "pnpm build:docs",
+      "group": "build",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "👀 preview:docs",
+      "detail": "Build the docs and serve the production build (http://localhost:4173/termloop/)",
+      "type": "shell",
+      "command": "pnpm preview:docs",
+      "group": "build",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "🎨 icons",
+      "detail": "Regenerate app icons and favicons from packages/brand",
+      "type": "shell",
+      "command": "pnpm icons",
       "problemMatcher": []
     },
     {

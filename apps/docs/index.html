@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TermLoop Docs</title>
+    <meta name="description" content="TermLoop: terminal, files, live stats, port forwarding, cloud storage and a desktop for every SSH server, in your browser." />
+    <link rel="icon" href="%BASE_URL%favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-icon.png" />
+    <script>
+      // Apply the saved theme before first paint (dark by default).
+      try {
+        var t = localStorage.getItem("termloop-docs-theme");
+        if (t === "light") document.documentElement.classList.remove("dark");
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
