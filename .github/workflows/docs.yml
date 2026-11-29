@@ -1,6 +1,6 @@
 name: Docs
 
-# Builds apps/docs and publishes it to GitHub Pages:
+# Prerenders apps/docs (pages written in docs/*.md) to static HTML and publishes it to GitHub Pages:
 #   https://betaversionio.github.io/termloop/
 # Pull requests only build (to catch errors); pushes to main also deploy.
 # One-time setup: repo Settings → Pages → Source: "GitHub Actions".
@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - 'apps/docs/**'
+      - 'docs/**'
       - 'packages/brand/**'
       - 'images/**'
       - 'apps/cli/package.json'
@@ -17,6 +18,7 @@ on:
   pull_request:
     paths:
       - 'apps/docs/**'
+      - 'docs/**'
       - 'packages/brand/**'
       - 'images/**'
       - 'apps/cli/package.json'
@@ -60,7 +62,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v4
         with:
-          path: apps/docs/dist
+          path: apps/docs/build/client
 
   deploy:
     if: github.event_name != 'pull_request'

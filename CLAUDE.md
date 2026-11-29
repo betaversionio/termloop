@@ -19,6 +19,8 @@ pnpm workspaces + Turborepo. `packageManager` is pinned in the root `package.jso
 | `apps/create-termloop-app` | `create-termloop-app` | Scaffolder for marketplace apps and widgets. |
 | `marketplace-apps/*` | | First-party marketplace apps (docker-manager, tn5250). |
 | `claude-plugin/` | | Claude Code plugin (manage-servers skill). |
+| `docs/` | | Documentation pages in Markdown (`_meta.json` sets the sidebar order). |
+| `apps/docs` | `@termloop/docs` | Docs site (React Router framework mode, `ssr: false` + prerender) that turns `docs/*.md` into static HTML for GitHub Pages. |
 
 ## Commands
 

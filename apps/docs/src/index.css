@@ -46,6 +46,18 @@ body {
 }
 .prose-docs :not(pre) > code {
   @apply rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground;
+  /* Long paths may wrap; each line keeps its own rounded background. */
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* In tables, commands and paths stay on one line; the table scrolls sideways on phones. */
+.prose-docs td code {
+  @apply whitespace-nowrap;
+  overflow-wrap: normal;
+}
+.prose-docs td {
+  @apply min-w-40;
 }
 .prose-docs ul {
   @apply list-none space-y-2 pl-0;
@@ -57,8 +69,33 @@ body {
   content: '';
   @apply absolute top-[0.7em] left-1 h-1.5 w-1.5 -skew-x-12 rounded-[1px] bg-primary;
 }
+/* Ordered lists are steps: a slanted amber counter beside each item. */
 .prose-docs ol {
-  @apply list-decimal space-y-2 pl-5 marker:font-semibold marker:text-primary;
+  @apply list-none space-y-5 pl-0;
+  counter-reset: step;
+}
+.prose-docs ol > li {
+  @apply relative min-h-7 pl-11;
+  counter-increment: step;
+}
+.prose-docs ol > li::before {
+  content: counter(step);
+  @apply absolute top-0 left-0 flex h-7 w-7 -skew-x-6 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-bold text-primary ring-1 ring-primary/30;
+}
+.prose-docs li > * + * {
+  @apply mt-2;
+}
+.prose-docs ol > li > p:first-child > strong:only-child {
+  @apply block pt-0.5;
+}
+.prose-docs kbd {
+  @apply rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-[0_1px_0_hsl(var(--border))];
+}
+.prose-docs table {
+  @apply m-0;
+}
+.prose-docs tr:last-child td {
+  @apply border-b-0;
 }
 .prose-docs strong {
   @apply font-semibold text-foreground;
@@ -71,4 +108,16 @@ body {
 }
 .prose-docs td {
   @apply border-b border-border px-3 py-2 align-top;
+}
+
+@keyframes tl-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* viewport-fit=cover: keep content clear of the notch in landscape. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }

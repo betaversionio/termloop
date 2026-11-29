@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { CornerDownLeft, Search } from "lucide-react";
-import { allPages } from "@/lib/nav";
+import { iconFor, usePages } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
 /** ⌘K search over page titles, descriptions and keywords. */
@@ -10,6 +10,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const navigate = useNavigate();
+  const allPages = usePages();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const results = useMemo(() => {
@@ -27,7 +28,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
       .filter((r): r is { p: (typeof allPages)[number]; score: number } => r !== null)
       .sort((a, b) => b.score - a.score)
       .map((r) => r.p);
-  }, [query]);
+  }, [query, allPages]);
 
   useEffect(() => {
     if (open) {
@@ -77,7 +78,9 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
         </div>
         <ul className="max-h-[50vh] overflow-y-auto p-2">
           {results.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted-foreground">No pages match “{query}”.</li>}
-          {results.map((p, i) => (
+          {results.map((p, i) => {
+            const Icon = iconFor(p.icon);
+            return (
             <li key={p.slug}>
               <button
                 type="button"
@@ -88,7 +91,7 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                   i === index ? "bg-primary/10" : "hover:bg-muted",
                 )}
               >
-                <p.icon size={22} className="shrink-0" />
+                <Icon size={22} className="shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{p.title}</span>
                   <span className="block truncate text-xs text-muted-foreground">{p.description}</span>
@@ -96,7 +99,8 @@ export function SearchDialog({ open, onClose }: { open: boolean; onClose: () => 
                 {i === index && <CornerDownLeft size={14} className="shrink-0 text-primary" />}
               </button>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </div>
     </div>,

@@ -1,0 +1,11 @@
+{
+  "sections": [
+    { "title": "Getting started", "pages": ["introduction", "installation", "first-server"] },
+    {
+      "title": "Using TermLoop",
+      "pages": ["overview", "terminal", "tabs", "files", "monitor", "port-forwarding", "storage", "keychain", "desktop", "projects", "settings"]
+    },
+    { "title": "CLI & integrations", "pages": ["cli", "mcp", "vscode", "desktop-app", "marketplace-apps"] },
+    { "title": "Reference", "pages": ["configuration", "troubleshooting"] }
+  ]
+}

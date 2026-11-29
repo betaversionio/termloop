@@ -105,7 +105,8 @@ pnpm dev:docs     # docs site on :5180
 | `packages/brand` | Shared branding: theme tokens, fonts, effects and the app icon (used by the web app and docs) |
 | `packages/client-sdk` | `@termloop/client`, the daemon's typed API client |
 | `apps/cli` | The `termloop` CLI and npm package |
-| `apps/docs` | The documentation site, deployed to GitHub Pages |
+| `docs` | The documentation, as Markdown pages |
+| `apps/docs` | The docs site: prerenders `docs/` to static HTML for GitHub Pages |
 
 Built with React 19, TypeScript, xterm.js, NestJS, ssh2, SQLite (Drizzle) and Turborepo.
 

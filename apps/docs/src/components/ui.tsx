@@ -1,26 +1,6 @@
-import { Children, isValidElement, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, Copy, Info, Lightbulb, TriangleAlert } from "lucide-react";
-import { cn, slugify } from "@/lib/utils";
-
-function textOf(node: ReactNode): string {
-  if (typeof node === "string" || typeof node === "number") return String(node);
-  if (Array.isArray(node)) return node.map(textOf).join("");
-  if (isValidElement<{ children?: ReactNode }>(node)) return textOf(node.props.children);
-  return "";
-}
-
-/** Section heading with an anchor id; picked up by the "On this page" outline. */
-export function H2({ children, id }: { children: ReactNode; id?: string }) {
-  const anchor = id ?? slugify(textOf(children));
-  return (
-    <h2 id={anchor} className="group">
-      <a href={`#${anchor}`} className="no-prose">
-        {children}
-        <span className="ml-2 text-primary opacity-0 transition-opacity group-hover:opacity-100">#</span>
-      </a>
-    </h2>
-  );
-}
+import { cn } from "@/lib/utils";
 
 /** Terminal-style code block with a copy button. */
 export function Code({ children, title, lang = "bash" }: { children: string; title?: string; lang?: string }) {
@@ -89,79 +69,8 @@ export function Callout({ type = "note", title, children }: { type?: keyof typeo
       <Icon size={17} className="c-icon mt-1 shrink-0" />
       <div className="min-w-0 [&>*+*]:mt-2">
         <div className="font-semibold text-foreground">{title ?? c.label}</div>
-        <div className="text-foreground/80">{children}</div>
+        <div className="text-foreground/80 [&>*+*]:mt-2">{children}</div>
       </div>
-    </div>
-  );
-}
-
-/** Numbered steps with a slanted amber counter. */
-export function Steps({ children }: { children: ReactNode }) {
-  const items = Children.toArray(children);
-  return (
-    <ol className="!list-none !pl-0 space-y-5">
-      {items.map((child, i) => (
-        <li key={i} className="relative flex gap-4">
-          <span className="flex h-7 w-7 shrink-0 -skew-x-6 items-center justify-center rounded-md bg-primary/10 font-mono text-xs font-bold text-primary ring-1 ring-primary/30">
-            {i + 1}
-          </span>
-          <div className="min-w-0 flex-1 pt-0.5 [&>*+*]:mt-2">{child}</div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-export function Step({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <>
-      <div className="font-semibold text-foreground">{title}</div>
-      {children}
-    </>
-  );
-}
-
-export function Screenshot({ src, alt, caption }: { src: string; alt: string; caption?: string }) {
-  return (
-    <figure className="!mt-6">
-      <div className="overflow-hidden rounded-xl border border-border shadow-[0_20px_50px_-24px_hsl(var(--primary)/0.35)]">
-        <img src={src} alt={alt} loading="lazy" className="block w-full" />
-      </div>
-      {caption && <figcaption className="mt-2 text-center text-xs text-muted-foreground">{caption}</figcaption>}
-    </figure>
-  );
-}
-
-export function Kbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="rounded-md border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-[0_1px_0_hsl(var(--border))]">
-      {children}
-    </kbd>
-  );
-}
-
-/** Small key/value or option table. */
-export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
-  return (
-    <div className="overflow-x-auto rounded-xl border border-border">
-      <table>
-        <thead>
-          <tr>
-            {head.map((h) => (
-              <th key={h}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              {r.map((cell, j) => (
-                <td key={j}>{cell}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }
