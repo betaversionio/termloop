@@ -10,7 +10,7 @@ import {
   Inject,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import type {
   ApiResponse,
   BucketInfo,
@@ -185,7 +185,7 @@ export class StorageExplorerController {
         "Content-Disposition": `attachment; filename="${folderName}.zip"`,
       });
 
-      const archive = archiver("zip", { zlib: { level: 5 } });
+      const archive = new ZipArchive({ zlib: { level: 5 } });
       archive.pipe(res);
 
       for (const key of keys) {

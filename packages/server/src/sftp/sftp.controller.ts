@@ -13,7 +13,7 @@ import {
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type { Response } from "express";
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import type { ApiResponse, RemoteFile } from "@termloop/shared";
 import { SftpService } from "./sftp.service.js";
 
@@ -91,7 +91,7 @@ export class SftpController {
       res.setHeader("Content-Type", "application/zip");
       res.setHeader("Content-Disposition", `attachment; filename="${folderName}.zip"`);
 
-      const archive = archiver("zip", { zlib: { level: 5 } });
+      const archive = new ZipArchive({ zlib: { level: 5 } });
       archive.pipe(res);
 
       const sftpWrapper = await this.sftp.getSFTP(connectionId);
