@@ -8,6 +8,9 @@ import { fileURLToPath } from "url";
 import express, { type Request, type Response, type NextFunction } from "express";
 import { findRunningDaemon, registerAsDaemon } from "./daemon/discover.js";
 import { dynamicImport } from "./dynamicImport.js";
+import { registerSshCommands } from "./ssh/commands.js";
+import { registerStorageCommands } from "./storage/commands.js";
+import { registerForwardCommands } from "./forward/commands.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -36,7 +39,7 @@ program
 
     console.log(`\n  ${dim("Starting")} ${bold(cyan("TermLoop"))}${dim("...")}\n`);
 
-    const existing = await findRunningDaemon();
+    const existing = await findRunningDaemon(port);
     if (existing) {
       const url = `http://localhost:${existing.port}`;
       console.log(`  ${green("Already running")} at ${cyan(url)}\n`);
@@ -73,7 +76,7 @@ program
     server.once("error", async (err: NodeJS.ErrnoException) => {
       if (err.code === "EADDRINUSE") {
         // Another process won the race to become the daemon since our check above.
-        const raced = await findRunningDaemon();
+        const raced = await findRunningDaemon(port);
         if (raced) {
           const url = `http://localhost:${raced.port}`;
           console.log(`  ${green("Already running")} at ${cyan(url)}\n`);
@@ -106,4 +109,16 @@ program
     await runMcpServer(parseInt(opts.port));
   });
 
-program.parse();
+registerSshCommands(program);
+registerStorageCommands(program);
+registerForwardCommands(program);
+
+// Explicit rather than relying on commander's auto-detection: it treats any process
+// with `process.versions.electron` set as "running under Electron" and then guesses
+// argv's shape from `process.defaultApp` — which is also unset for a plain Node.js
+// child process spawned via `ELECTRON_RUN_AS_NODE=1` (see apps/electron's daemon.ts),
+// making it misparse argv as if the script path were a stray user argument. This is
+// a perfectly normal "node script.js" invocation regardless of which binary happens
+// to be running it, so say so explicitly instead of leaving it to a heuristic that
+// can be wrong.
+program.parse(process.argv, { from: "node" });
