@@ -11,6 +11,7 @@ allowBuilds:
   '@nestjs/core': true
   '@swc/core': true
   cpu-features: true
+  electron-winstaller: true
   esbuild: true
   ssh2: true
 minimumReleaseAgeExclude:
@@ -25,10 +26,13 @@ minimumReleaseAgeExclude:
   - '@aws-sdk/client-s3@3.1136.0 || 3.1137.0'
   - '@tanstack/query-core@5.103.2'
   - '@tanstack/react-query@5.103.2'
-  - react-resizable-panels@4.13.2
+  - react-resizable-panels@4.13.2 || 4.27.0
   - '@nestjs/common@12.0.4'
   - '@nestjs/core@12.0.4'
   - '@nestjs/platform-express@12.0.4'
   - '@nestjs/platform-ws@12.0.4'
   - '@nestjs/websockets@12.0.4'
   - drizzle-orm@0.45.3
+  - '@tanstack/router-generator@1.169.0'
+  - '@tanstack/router-plugin@1.170.0'
+  - lucide-react@1.83.0

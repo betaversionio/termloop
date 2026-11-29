@@ -50,8 +50,8 @@
     "clean": "rm -rf dist"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "tsdown": "^0.23.0",
+    "@types/node": "^22.20.7",
+    "tsdown": "^0.23.7",
     "typescript": "^6.0.3"
   }
 }
