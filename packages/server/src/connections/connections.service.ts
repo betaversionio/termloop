@@ -64,6 +64,22 @@ export class ConnectionsService {
     }
   }
 
+  /**
+   * Opens (or reuses) the shared SSH client for this server and leaves it open, so the
+   * terminal, files and stats that follow don't each pay for a handshake. Unlike `test`,
+   * it never ends the client: that would drop sessions already using it.
+   */
+  async connect(id: string): Promise<{ connected: true } | { error: string }> {
+    const connection = this.store.servers.findById(id);
+    if (!connection) return { error: 'Connection not found' };
+    try {
+      await this.ssh.createSSHConnection(connection);
+      return { connected: true };
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Connection failed' };
+    }
+  }
+
   async testDirect(input: ServerConnectionInput): Promise<{ connected: boolean } | { error: string }> {
     const tempConnection: ServerConnection = {
       ...input,

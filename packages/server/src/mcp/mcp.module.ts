@@ -4,10 +4,13 @@ import { ConnectionsModule } from "../connections/connections.module.js";
 import { TerminalModule } from "../terminal/terminal.module.js";
 import { SftpModule } from "../sftp/sftp.module.js";
 import { StatsModule } from "../stats/stats.module.js";
+import { KeychainModule } from "../keychain/keychain.module.js";
+import { StorageModule } from "../storage/storage.module.js";
+import { TunnelModule } from "../tunnel/tunnel.module.js";
 import { McpController } from "./mcp.controller.js";
 
 @Module({
-  imports: [ConnectionsModule, TerminalModule, SftpModule, StatsModule],
+  imports: [ConnectionsModule, TerminalModule, SftpModule, StatsModule, KeychainModule, StorageModule, TunnelModule],
   controllers: [McpController],
 })
 export class McpModule implements NestModule {

@@ -43,12 +43,35 @@ export class StatsService {
       }
     }
 
+    // Only Linux (and FreeBSD) ship /etc/os-release; ask the others directly so the UI
+    // can show the right OS name and logo instead of "Unknown".
+    let detectedPlatform = platform;
+    if (distroId === 'unknown') {
+      if (platform === 'Darwin') {
+        const version = await this.execCommand(client, 'sw_vers -productVersion').catch(() => '');
+        distro = version ? `macOS ${version}` : 'macOS';
+        distroId = 'macos';
+      } else if (platform === 'OS400') {
+        distro = 'IBM i';
+        distroId = 'ibmi';
+      } else if (!platform || /^(mingw|msys|cygwin)/i.test(platform)) {
+        // Windows' OpenSSH runs commands in cmd/PowerShell, where `uname` doesn't exist.
+        const ver = await this.execCommand(client, 'cmd /c ver').catch(() => '');
+        const name = ver.match(/Microsoft Windows[^\r\n]*/)?.[0];
+        if (name) {
+          distro = name;
+          distroId = 'windows';
+          if (!platform) detectedPlatform = 'Windows';
+        }
+      }
+    }
+
     const info: ServerSystemInfo = {
       distro,
       distroId,
       kernel,
       architecture: arch,
-      platform,
+      platform: detectedPlatform,
     };
 
     this.store.servers.updateSystemInfo(connectionId, info);

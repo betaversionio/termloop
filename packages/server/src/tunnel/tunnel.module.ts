@@ -5,5 +5,6 @@ import { TunnelService } from "./tunnel.service.js";
 @Module({
   controllers: [TunnelController],
   providers: [TunnelService],
+  exports: [TunnelService],
 })
 export class TunnelModule {}

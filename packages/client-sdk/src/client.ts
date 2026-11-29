@@ -1,15 +1,39 @@
 import WebSocket from "ws";
 import type {
   ApiResponse,
+  BucketInfo,
+  BucketObjectListing,
+  BucketStats,
+  RemoteFile,
+  RemotePort,
+  ServerConnection,
+  ServerConnectionInput,
+  ServerStats,
+  ServerSystemInfo,
+  SSHKey,
+  StorageCredential,
+  StorageCredentialInput,
+  TunnelInfo,
+  TunnelInput,
+  WsMessage,
+} from "@termloop/shared";
+
+export type {
+  BucketInfo,
+  BucketObjectListing,
+  BucketStats,
   RemoteFile,
   ServerConnection,
   ServerConnectionInput,
   ServerStats,
   ServerSystemInfo,
-  WsMessage,
-} from "@termloop/shared";
-
-export type { RemoteFile, ServerConnection, ServerConnectionInput, ServerStats, ServerSystemInfo };
+  SSHKey,
+  StorageCredential,
+  StorageCredentialInput,
+  RemotePort,
+  TunnelInfo,
+  TunnelInput,
+};
 
 export interface TerminalHandle {
   readonly sessionId: string;
@@ -28,6 +52,43 @@ export interface TermLoopClient {
     update(id: string, updates: Partial<ServerConnection>): Promise<ServerConnection>;
     delete(id: string): Promise<void>;
     test(id: string): Promise<{ connected: boolean }>;
+    /** Tests credentials that haven't been saved yet (throws with the SSH error on failure). */
+    testInput(input: ServerConnectionInput): Promise<{ connected: boolean }>;
+  };
+  keychain: {
+    list(): Promise<SSHKey[]>;
+  };
+  /** Local port forwards (`ssh -L`) hosted by the daemon — they outlive the client that made them. */
+  tunnels: {
+    /** Every tunnel, or just one connection's. */
+    list(connectionId?: string): Promise<TunnelInfo[]>;
+    create(connectionId: string, input: TunnelInput): Promise<TunnelInfo>;
+    stop(id: string): Promise<void>;
+    /** TCP ports listening on the server (best effort — parsed from ss/netstat). */
+    remotePorts(connectionId: string): Promise<RemotePort[]>;
+  };
+  /** Cloud storage accounts (S3-compatible or GCS) and the buckets/objects inside them. */
+  storage: {
+    list(): Promise<StorageCredential[]>;
+    create(input: StorageCredentialInput): Promise<StorageCredential>;
+    delete(id: string): Promise<void>;
+    /** Tests credentials that haven't been saved yet (throws with the provider's error on failure). */
+    testInput(input: StorageCredentialInput): Promise<void>;
+    buckets(credentialId: string): Promise<BucketInfo[]>;
+    /** One page of objects/sub-folders directly under `prefix` ("folder/" style, "" for the root). */
+    objects(credentialId: string, bucket: string, prefix?: string, token?: string): Promise<BucketObjectListing>;
+    stats(credentialId: string, bucket: string): Promise<BucketStats>;
+    /** Presigned GET URL (valid ~1h). `inline` asks the browser to display rather than download. */
+    signedUrl(credentialId: string, bucket: string, key: string, opts?: { inline?: boolean }): Promise<string>;
+    upload(
+      credentialId: string,
+      bucket: string,
+      key: string,
+      body: Uint8Array,
+      contentType?: string
+    ): Promise<void>;
+    deleteObject(credentialId: string, bucket: string, key: string): Promise<void>;
+    deleteFolder(credentialId: string, bucket: string, prefix: string): Promise<void>;
   };
   terminal: {
     open(connectionId: string, opts: { cols: number; rows: number }): Promise<TerminalHandle>;
@@ -148,7 +209,74 @@ export function createClient(opts: { baseUrl: string }): TermLoopClient {
         }),
       delete: (id) => request<void>(`/connections/${id}`, { method: "DELETE" }),
       test: (id) => request<{ connected: boolean }>(`/connections/${id}/test`, { method: "POST" }),
+      testInput: (input) =>
+        request<{ connected: boolean }>("/connections/test", {
+          method: "POST",
+          body: JSON.stringify(input),
+        }),
     },
+
+    keychain: {
+      list: () => request<SSHKey[]>("/keychain"),
+    },
+
+    tunnels: {
+      list: (connectionId) =>
+        request<TunnelInfo[]>(connectionId ? `/tunnel/${encodeURIComponent(connectionId)}` : "/tunnel"),
+      create: (connectionId, input) =>
+        request<TunnelInfo>(`/tunnel/${encodeURIComponent(connectionId)}`, {
+          method: "POST",
+          body: JSON.stringify(input),
+        }),
+      stop: (id) => request<void>(`/tunnel/by-id/${encodeURIComponent(id)}`, { method: "DELETE" }),
+      remotePorts: (connectionId) =>
+        request<RemotePort[]>(`/tunnel/${encodeURIComponent(connectionId)}/remote-ports`),
+    },
+
+    storage: (() => {
+      const q = encodeURIComponent;
+      const explore = (id: string) => `/storage/${q(id)}/explore`;
+      return {
+        list: () => request<StorageCredential[]>("/storage"),
+        create: (input) =>
+          request<StorageCredential>("/storage", { method: "POST", body: JSON.stringify(input) }),
+        delete: (id) => request<void>(`/storage/${q(id)}`, { method: "DELETE" }),
+        testInput: (input) =>
+          request<void>("/storage/test", { method: "POST", body: JSON.stringify(input) }),
+        buckets: (id) => request<BucketInfo[]>(`${explore(id)}/buckets`),
+        objects: (id, bucket, prefix = "", token = "") =>
+          request<BucketObjectListing>(
+            `${explore(id)}/objects?bucket=${q(bucket)}&prefix=${q(prefix)}&token=${q(token)}`
+          ),
+        stats: (id, bucket) => request<BucketStats>(`${explore(id)}/stats?bucket=${q(bucket)}`),
+        signedUrl: (id, bucket, key, opts) =>
+          request<string>(`${explore(id)}/${opts?.inline ? "view" : "download"}?bucket=${q(bucket)}&key=${q(key)}`),
+        upload: (id, bucket, key, body, contentType = "application/octet-stream") => {
+          // `key` is what current daemons use. prefix + X-File-Name is the older protocol,
+          // still sent so an already-running older daemon stores the file under the right
+          // name. (Header values must be ASCII, so non-ASCII names are URI-encoded there.)
+          const slash = key.lastIndexOf("/");
+          const prefix = key.slice(0, slash + 1);
+          const fileName = key.slice(slash + 1);
+          const headerName = /^[\x20-\x7e]*$/.test(fileName) ? fileName : encodeURIComponent(fileName);
+          return request<void>(`${explore(id)}/upload?bucket=${q(bucket)}&prefix=${q(prefix)}&key=${q(key)}`, {
+            method: "POST",
+            // Sent as octet-stream so the daemon's JSON body parser never touches the
+            // stream; the object's real type travels in X-Content-Type instead.
+            headers: {
+              "Content-Type": "application/octet-stream",
+              "X-Content-Type": contentType,
+              "X-File-Name": headerName,
+            },
+            body: body as BodyInit,
+          });
+        },
+        deleteObject: (id, bucket, key) =>
+          request<void>(`${explore(id)}/objects?bucket=${q(bucket)}&key=${q(key)}`, { method: "DELETE" }),
+        deleteFolder: (id, bucket, prefix) =>
+          request<void>(`${explore(id)}/folder?bucket=${q(bucket)}&prefix=${q(prefix)}`, { method: "DELETE" }),
+      };
+    })(),
 
     terminal: {
       async open(connectionId, { cols, rows }) {

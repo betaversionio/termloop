@@ -41,6 +41,14 @@ export class KeychainService {
     return this.store.keychain.update(id, updates);
   }
 
+  /** Servers that authenticate with this key (deleting it would break them). */
+  usedBy(id: string): { id: string; name: string }[] {
+    return this.store.servers
+      .findAll()
+      .filter((s) => s.keychainKeyId === id)
+      .map((s) => ({ id: s.id, name: s.name }));
+  }
+
   delete(id: string): boolean {
     return this.store.keychain.delete(id);
   }

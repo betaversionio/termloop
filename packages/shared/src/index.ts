@@ -9,3 +9,4 @@ export * from "./types/marketplace.js";
 export * from "./types/widget.js";
 export * from "./types/system-info.js";
 export * from "./types/project.js";
+export * from "./types/tunnel.js";

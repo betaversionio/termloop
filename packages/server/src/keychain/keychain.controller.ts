@@ -54,6 +54,15 @@ export class KeychainController {
     @Param("id") id: string,
     @Res({ passthrough: true }) res: Response
   ): ApiResponse {
+    // Refuse while servers still use the key: they'd silently lose their credentials.
+    const users = this.keychain.usedBy(id);
+    if (users.length > 0) {
+      res.status(409);
+      return {
+        success: false,
+        error: `This key is used by ${users.map((u) => u.name).join(", ")}. Switch them to another key first.`,
+      };
+    }
     const deleted = this.keychain.delete(id);
     if (!deleted) {
       res.status(404);

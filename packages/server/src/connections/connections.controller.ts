@@ -73,6 +73,22 @@ export class ConnectionsController {
     return { success: true, data: result };
   }
 
+  @Post(":id/connect")
+  async connect(
+    @Param("id") id: string,
+    @Res({ passthrough: true }) res: Response
+  ): Promise<ApiResponse> {
+    if (!this.connections.get(id)) {
+      res.status(404);
+      return { success: false, error: "Connection not found" };
+    }
+    const result = await this.connections.connect(id);
+    if ("error" in result) {
+      return { success: false, error: result.error };
+    }
+    return { success: true, data: result };
+  }
+
   @Post(":id/test")
   async test(
     @Param("id") id: string,

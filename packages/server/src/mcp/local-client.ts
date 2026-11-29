@@ -3,6 +3,10 @@ import { ConnectionsService } from "../connections/connections.service.js";
 import { TerminalService } from "../terminal/terminal.service.js";
 import { SftpService } from "../sftp/sftp.service.js";
 import { StatsService } from "../stats/stats.service.js";
+import { KeychainService } from "../keychain/keychain.service.js";
+import { StorageService } from "../storage/storage.service.js";
+import { TunnelService } from "../tunnel/tunnel.service.js";
+import { StorageClientService } from "../storage/storage-client.service.js";
 
 /** Wraps an already-open channel; `owns` controls whether close() actually tears it down. */
 function wrapChannel(terminal: TerminalService, channelId: string, owns: boolean): TerminalHandle {
@@ -29,8 +33,12 @@ export function createLocalClient(services: {
   terminal: TerminalService;
   sftp: SftpService;
   stats: StatsService;
+  keychain: KeychainService;
+  storage: StorageService;
+  storageClient: StorageClientService;
+  tunnels: TunnelService;
 }): TermLoopClient {
-  const { connections, terminal, sftp, stats } = services;
+  const { connections, terminal, sftp, stats, keychain, storage, storageClient, tunnels } = services;
 
   return {
     connections: {
@@ -59,6 +67,55 @@ export function createLocalClient(services: {
         if ("error" in result) throw new Error(result.error);
         return result;
       },
+      async testInput(input) {
+        const result = await connections.testDirect(input);
+        if ("error" in result) throw new Error(result.error);
+        return result;
+      },
+    },
+
+    keychain: {
+      async list() {
+        return keychain.list();
+      },
+    },
+
+    tunnels: {
+      list: async (connectionId) => tunnels.list(connectionId),
+      create: (connectionId, input) =>
+        tunnels.create(connectionId, input.remoteHost, input.remotePort, {
+          localPort: input.localPort,
+          bindHost: input.bindHost,
+        }),
+      async stop(id) {
+        if (!tunnels.destroy(id)) throw new Error("Tunnel not found");
+      },
+      remotePorts: (connectionId) => tunnels.remotePorts(connectionId),
+    },
+
+    storage: {
+      async list() {
+        return storage.list();
+      },
+      async create(input) {
+        return storage.create(input);
+      },
+      async delete(id) {
+        if (!storage.delete(id)) throw new Error("Storage credential not found");
+      },
+      testInput: (input) => storageClient.testDirect(input),
+      buckets: (id) => storageClient.listBuckets(id),
+      objects: (id, bucket, prefix, token) =>
+        storageClient.listObjects(id, bucket, prefix || undefined, token || undefined),
+      stats: (id, bucket) => storageClient.getBucketStats(id, bucket),
+      signedUrl: (id, bucket, key, opts) =>
+        opts?.inline
+          ? storageClient.getPresignedViewUrl(id, bucket, key)
+          : storageClient.getPresignedDownloadUrl(id, bucket, key),
+      upload: (id, bucket, key, body, contentType = "application/octet-stream") =>
+        storageClient.uploadObject(id, bucket, key, Buffer.from(body), contentType),
+      deleteObject: (id, bucket, key) => storageClient.deleteObject(id, bucket, key),
+      deleteFolder: (id, bucket, prefix) => storageClient.deleteFolder(id, bucket, prefix),
     },
 
     terminal: {

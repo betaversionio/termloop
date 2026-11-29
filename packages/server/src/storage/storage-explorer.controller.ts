@@ -122,6 +122,7 @@ export class StorageExplorerController {
     @Param("credentialId") credentialId: string,
     @Query("bucket") bucket: string,
     @Query("prefix") prefix: string,
+    @Query("key") explicitKey: string,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response
   ): Promise<ApiResponse> {
@@ -132,9 +133,15 @@ export class StorageExplorerController {
       }
       const body = Buffer.concat(chunks);
       const fileName = (req.headers["x-file-name"] as string) || "upload";
+      // X-Content-Type lets a client send the body as application/octet-stream (so Nest's
+      // JSON/urlencoded body parsers leave the stream alone) while still recording the
+      // object's real type — otherwise uploading a .json file arrives with an empty body.
       const contentType =
-        (req.headers["content-type"] as string) || "application/octet-stream";
-      const key = (prefix || "") + fileName;
+        (req.headers["x-content-type"] as string) ||
+        (req.headers["content-type"] as string) ||
+        "application/octet-stream";
+      // `key` (query string, so any characters survive) wins over prefix + X-File-Name.
+      const key = explicitKey || (prefix || "") + fileName;
 
       await this.storage.uploadObject(
         credentialId,

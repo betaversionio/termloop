@@ -7,6 +7,10 @@ import { ConnectionsService } from "../connections/connections.service.js";
 import { TerminalService } from "../terminal/terminal.service.js";
 import { SftpService } from "../sftp/sftp.service.js";
 import { StatsService } from "../stats/stats.service.js";
+import { KeychainService } from "../keychain/keychain.service.js";
+import { StorageService } from "../storage/storage.service.js";
+import { StorageClientService } from "../storage/storage-client.service.js";
+import { TunnelService } from "../tunnel/tunnel.service.js";
 import { createLocalClient } from "./local-client.js";
 
 @Controller("mcp")
@@ -15,7 +19,11 @@ export class McpController {
     @Inject(ConnectionsService) private readonly connections: ConnectionsService,
     @Inject(TerminalService) private readonly terminal: TerminalService,
     @Inject(SftpService) private readonly sftp: SftpService,
-    @Inject(StatsService) private readonly stats: StatsService
+    @Inject(StatsService) private readonly stats: StatsService,
+    @Inject(KeychainService) private readonly keychain: KeychainService,
+    @Inject(StorageService) private readonly storage: StorageService,
+    @Inject(StorageClientService) private readonly storageClient: StorageClientService,
+    @Inject(TunnelService) private readonly tunnels: TunnelService
   ) {}
 
   @Post()
@@ -25,6 +33,10 @@ export class McpController {
       terminal: this.terminal,
       sftp: this.sftp,
       stats: this.stats,
+      keychain: this.keychain,
+      storage: this.storage,
+      storageClient: this.storageClient,
+      tunnels: this.tunnels,
     });
 
     const server = new McpServer({ name: "termloop", version: "0.1.0" });

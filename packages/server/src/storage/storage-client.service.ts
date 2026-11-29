@@ -22,6 +22,36 @@ import type {
   BucketStats,
 } from "@termloop/shared";
 
+type S3Input = Pick<S3StorageCredential, "provider" | "endpointUrl" | "region" | "accessKeyId" | "secretAccessKey">;
+
+/**
+ * S3 client options for any S3-compatible provider. R2 has no regions (its region is always
+ * "auto"); AWS can leave the endpoint empty and let the SDK pick it from the region; MinIO
+ * and others accept any region, "us-east-1" being the usual default.
+ */
+function s3Config(cred: S3Input) {
+  const region =
+    cred.provider === "r2" ? "auto" : cred.region?.trim() || "us-east-1";
+  return {
+    endpoint: cred.endpointUrl?.trim() || undefined,
+    region,
+    credentials: {
+      accessKeyId: cred.accessKeyId,
+      secretAccessKey: cred.secretAccessKey!,
+    },
+    forcePathStyle: true,
+  };
+}
+
+/** True when the key is valid but isn't allowed to list every bucket (e.g. a bucket-scoped R2 token). */
+function isAccessDenied(err: unknown): boolean {
+  const e = err as { name?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
+  return e?.name === "AccessDenied" || e?.Code === "AccessDenied" || e?.$metadata?.httpStatusCode === 403;
+}
+
+const SCOPED_KEY_HINT =
+  "This key can't list buckets (R2 API tokens limited to specific buckets can't). Enter the bucket name as Default Bucket and try again.";
+
 interface CachedClient {
   client: S3Client | Storage;
   createdAt: number;
@@ -49,15 +79,7 @@ export class StorageClientService {
       return cached.client as S3Client;
     }
 
-    const client = new S3Client({
-      endpoint: credential.endpointUrl,
-      region: credential.region || "auto",
-      credentials: {
-        accessKeyId: credential.accessKeyId,
-        secretAccessKey: credential.secretAccessKey!,
-      },
-      forcePathStyle: true,
-    });
+    const client = new S3Client(s3Config(credential));
 
     this.clientCache.set(credential.id, { client, createdAt: Date.now() });
     return client;
@@ -84,17 +106,16 @@ export class StorageClientService {
 
   async testDirect(input: StorageCredentialInput): Promise<void> {
     if (input.type === "s3") {
-      const client = new S3Client({
-        endpoint: input.endpointUrl,
-        region: input.region || "auto",
-        credentials: {
-          accessKeyId: input.accessKeyId,
-          secretAccessKey: input.secretAccessKey!,
-        },
-        forcePathStyle: true,
-      });
+      const client = new S3Client(s3Config(input));
       try {
-        await client.send(new ListBucketsCommand({}));
+        try {
+          await client.send(new ListBucketsCommand({}));
+        } catch (err) {
+          if (!isAccessDenied(err)) throw err;
+          // A bucket-scoped key: prove it works on the bucket it was made for instead.
+          if (!input.defaultBucket) throw new Error(SCOPED_KEY_HINT);
+          await client.send(new ListObjectsV2Command({ Bucket: input.defaultBucket, MaxKeys: 1 }));
+        }
       } finally {
         client.destroy();
       }
@@ -113,11 +134,18 @@ export class StorageClientService {
 
     if (cred.type === "s3") {
       const client = this.getS3Client(cred);
-      const result = await client.send(new ListBucketsCommand({}));
-      return (result.Buckets ?? []).map((b) => ({
-        name: b.Name!,
-        creationDate: b.CreationDate?.toISOString(),
-      }));
+      try {
+        const result = await client.send(new ListBucketsCommand({}));
+        return (result.Buckets ?? []).map((b) => ({
+          name: b.Name!,
+          creationDate: b.CreationDate?.toISOString(),
+        }));
+      } catch (err) {
+        // Bucket-scoped keys can't list buckets; show the one they're for.
+        if (isAccessDenied(err) && cred.defaultBucket) return [{ name: cred.defaultBucket }];
+        if (isAccessDenied(err)) throw new Error(SCOPED_KEY_HINT);
+        throw err;
+      }
     }
 
     const storage = this.getGCSStorage(cred);
