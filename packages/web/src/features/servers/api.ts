@@ -25,7 +25,14 @@ export const connectionsApi = {
     request<{ connected: true }>(`/connections/${id}/connect`, { method: "POST" }),
   test: (id: string) =>
     request(`/connections/${id}/test`, { method: "POST" }),
-  testDirect: (data: ServerConnectionInput) =>
+  /** Copies a connection server-side (secrets included — they never reach the browser). */
+  duplicate: (id: string, name?: string) =>
+    request<ServerConnection>(`/connections/${id}/duplicate`, {
+      method: "POST",
+      body: JSON.stringify({ name }),
+    }),
+  /** Pass `id` when testing edits to a saved connection so blank secrets use the saved ones. */
+  testDirect: (data: ServerConnectionInput & { id?: string }) =>
     request("/connections/test", {
       method: "POST",
       body: JSON.stringify(data),

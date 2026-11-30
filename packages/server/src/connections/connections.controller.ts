@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Param, Body, Res, Inject } from "@nestjs/common";
 import type { Response } from "express";
 import type { ApiResponse, ServerConnection, ServerConnectionInput } from "@termloop/shared";
-import { ConnectionsService } from "./connections.service.js";
+import { ConnectionsService, withoutSecrets } from "./connections.service.js";
 
 @Controller("connections")
 export class ConnectionsController {
@@ -22,7 +22,7 @@ export class ConnectionsController {
       res.status(404);
       return { success: false, error: "Connection not found" };
     }
-    return { success: true, data: connection };
+    return { success: true, data: withoutSecrets(connection) };
   }
 
   @Post()
@@ -32,7 +32,7 @@ export class ConnectionsController {
   ): ApiResponse<ServerConnection> {
     const connection = this.connections.create(input);
     res.status(201);
-    return { success: true, data: connection };
+    return { success: true, data: withoutSecrets(connection) };
   }
 
   @Put(":id")
@@ -46,7 +46,7 @@ export class ConnectionsController {
       res.status(404);
       return { success: false, error: "Connection not found" };
     }
-    return { success: true, data: updated };
+    return { success: true, data: withoutSecrets(updated) };
   }
 
   @Delete(":id")
@@ -62,9 +62,24 @@ export class ConnectionsController {
     return { success: true };
   }
 
+  @Post(":id/duplicate")
+  duplicate(
+    @Param("id") id: string,
+    @Body() body: { name?: string } | undefined,
+    @Res({ passthrough: true }) res: Response
+  ): ApiResponse<ServerConnection> | ApiResponse {
+    const copy = this.connections.duplicate(id, body?.name);
+    if (!copy) {
+      res.status(404);
+      return { success: false, error: "Connection not found" };
+    }
+    res.status(201);
+    return { success: true, data: withoutSecrets(copy) };
+  }
+
   @Post("test")
   async testDirect(
-    @Body() input: ServerConnectionInput
+    @Body() input: ServerConnectionInput & { id?: string }
   ): Promise<ApiResponse> {
     const result = await this.connections.testDirect(input);
     if ("error" in result) {

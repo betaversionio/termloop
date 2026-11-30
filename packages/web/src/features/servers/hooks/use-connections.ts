@@ -18,6 +18,16 @@ export function useCreateConnection() {
   });
 }
 
+/** Server-side copy, so the saved secrets never pass through the browser. */
+export function useDuplicateConnection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => connectionsApi.duplicate(id),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["connections"] }),
+  });
+}
+
 export function useUpdateConnection() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -50,6 +60,6 @@ export function useTestConnection() {
 
 export function useTestConnectionDirect() {
   return useMutation({
-    mutationFn: (data: ServerConnectionInput) => connectionsApi.testDirect(data),
+    mutationFn: (data: ServerConnectionInput & { id?: string }) => connectionsApi.testDirect(data),
   });
 }

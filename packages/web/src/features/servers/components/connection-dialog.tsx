@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
@@ -29,7 +29,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { TagInput } from "@/components/ui/tag-input";
 
-const connectionSchema = z
+/** What the saved connection already has; the API never sends the secrets themselves. */
+interface SavedSecrets {
+  hasPassword: boolean;
+  hasPrivateKey: boolean;
+}
+
+const makeConnectionSchema = (saved: () => SavedSecrets) => z
   .object({
     name: z.string().min(1, "Name is required"),
     host: z.string().min(1, "Host is required"),
@@ -43,14 +49,15 @@ const connectionSchema = z
     tags: z.array(z.string()),
   })
   .superRefine((data, ctx) => {
-    if (data.authMethod === "password" && !data.password) {
+    // When editing, a blank secret means "keep the saved one".
+    if (data.authMethod === "password" && !data.password && !saved().hasPassword) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Password is required",
         path: ["password"],
       });
     }
-    if (data.authMethod === "key" && !data.privateKey && !data.keychainKeyId) {
+    if (data.authMethod === "key" && !data.privateKey && !data.keychainKeyId && !saved().hasPrivateKey) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Private key or keychain key is required",
@@ -59,7 +66,7 @@ const connectionSchema = z
     }
   });
 
-type ConnectionFormValues = z.infer<typeof connectionSchema>;
+type ConnectionFormValues = z.infer<ReturnType<typeof makeConnectionSchema>>;
 
 const defaults: ConnectionFormValues = {
   name: "",
@@ -106,6 +113,10 @@ export function ConnectionDialog({
     enabled: open && !!editConnection,
   });
 
+  const savedRef = useRef<SavedSecrets>({ hasPassword: false, hasPrivateKey: false });
+  const [saved, setSaved] = useState<SavedSecrets>(savedRef.current);
+  const connectionSchema = useMemo(() => makeConnectionSchema(() => savedRef.current), []);
+
   const {
     register,
     handleSubmit,
@@ -122,6 +133,8 @@ export function ConnectionDialog({
 
   useEffect(() => {
     if (open && !editConnection) {
+      savedRef.current = { hasPassword: false, hasPrivateKey: false };
+      setSaved(savedRef.current);
       setTestResult(null);
       setSaveToKeychain(true);
       reset(defaults);
@@ -131,6 +144,8 @@ export function ConnectionDialog({
   useEffect(() => {
     if (open && editConnection && fullConnectionData?.data) {
       const conn = fullConnectionData.data as ServerConnection;
+      savedRef.current = { hasPassword: !!conn.hasPassword, hasPrivateKey: !!conn.hasPrivateKey };
+      setSaved(savedRef.current);
       setTestResult(null);
       reset({
         name: conn.name,
@@ -138,8 +153,9 @@ export function ConnectionDialog({
         port: conn.port,
         username: conn.username,
         authMethod: conn.authMethod,
-        password: conn.password ?? "",
-        privateKey: conn.privateKey ?? "",
+        // Secrets aren't sent to the browser; blank fields keep the saved ones.
+        password: "",
+        privateKey: "",
         keychainKeyId: conn.keychainKeyId ?? "",
         color: conn.color ?? "#6366f1",
         tags: conn.tags ?? [],
@@ -191,7 +207,8 @@ export function ConnectionDialog({
     const data = getValues();
     const payload = buildPayload(data);
 
-    testMutation.mutate(payload, {
+    // Editing: let the server fill in secrets left blank from the saved connection.
+    testMutation.mutate(isEdit ? { ...payload, id: editConnection.id } : payload, {
       onSuccess: (res) => {
         setTestResult(
           res.success
@@ -320,7 +337,9 @@ export function ConnectionDialog({
             <Input
               id="password"
               type="password"
-              placeholder="Enter password"
+              placeholder={
+                isEdit && saved.hasPassword ? "Leave empty to keep the current password" : "Enter password"
+              }
               {...register("password")}
             />
             <FieldError errors={[errors.password]} />
@@ -361,7 +380,11 @@ export function ConnectionDialog({
                 <FieldLabel htmlFor="privateKey">Private Key</FieldLabel>
                 <Textarea
                   id="privateKey"
-                  placeholder="Paste your private key here..."
+                  placeholder={
+                    isEdit && saved.hasPrivateKey
+                      ? "Leave empty to keep the current key, or paste a new one..."
+                      : "Paste your private key here..."
+                  }
                   className="min-h-[80px] font-mono text-sm"
                   {...register("privateKey")}
                 />

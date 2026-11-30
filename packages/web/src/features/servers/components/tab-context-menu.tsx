@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Copy, CopySuccess, Edit2, CloseSquare, RowHorizontal, RowVertical, Setting2 } from "iconsax-react";
-import type { ServerConnection, ServerConnectionInput, StorageCredential, StorageCredentialInput } from "@termloop/shared";
+import type { ServerConnection, StorageCredential, StorageCredentialInput } from "@termloop/shared";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -18,8 +18,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/hooks/use-toast";
-import { useCreateConnection, useUpdateConnection } from "@/features/servers/hooks/use-connections";
-import { connectionsApi } from "@/features/servers/api";
+import { useDuplicateConnection, useUpdateConnection } from "@/features/servers/hooks/use-connections";
 import { useCreateStorage, useUpdateStorage } from "@/features/storage/hooks/use-storage";
 import { storageApi } from "@/features/storage/api";
 import { splitTerminal } from "@/features/servers/terminal/lib/terminal-panes";
@@ -52,7 +51,7 @@ export function TabContextMenu({ tab, tabs, name, server, storage, onClosed, chi
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(name);
   const updateServer = useUpdateConnection();
-  const createServer = useCreateConnection();
+  const duplicateServer = useDuplicateConnection();
   const updateStorage = useUpdateStorage();
   const createStorage = useCreateStorage();
   const isServer = tab.kind === "server";
@@ -83,14 +82,12 @@ export function TabContextMenu({ tab, tabs, name, server, storage, onClosed, chi
     else updateStorage.mutate({ id: tab.id, data: { name: next } }, done);
   };
 
-  /** Copies the full saved entry (secrets included, fetched fresh) under a new name, and opens it. */
+  /** Copies the saved entry under a new name, and opens it. */
   const duplicate = async () => {
     try {
       if (isServer) {
-        const res = await connectionsApi.get(tab.id);
-        if (!res.success || !res.data) throw new Error(res.error);
-        const { id: _id, createdAt: _c, updatedAt: _u, systemInfo: _s, ...rest } = res.data;
-        const created = await createServer.mutateAsync({ ...rest, name: `${rest.name} (copy)` } as ServerConnectionInput);
+        // Copied by the server: the secrets aren't available to the browser.
+        const created = await duplicateServer.mutateAsync(tab.id);
         if (!created.success || !created.data) throw new Error(created.error);
         openTab(created.data.id, "server");
         navigate({ to: `/server/${created.data.id}/overview` });
