@@ -36,6 +36,7 @@ Options:
   -h, --help           Display help
 
 Commands:
+  menu                 Interactive menu for everything below (alias: home)
   ssh [target]         Pick a saved connection (or open one by name / user@host) in this terminal
   ssh add [user@host]  Add a connection interactively (password, key file, or keychain key)
   ssh ls [--json]      List saved connections
@@ -49,10 +50,19 @@ Commands:
   storage delete <remote>             Delete a file (-r for a folder)
   forward [server] [specs...]         Port-forward (like ssh -L) until Ctrl+C, or -d to keep it running
   forward ls / forward stop           List / stop active forwards
+  stats [server]       Live dashboard: CPU, memory, load, disks, network, top processes (alias: top)
+  net [server]         Live network view: throughput, interfaces, TCP sockets, listening ports
+  ps [server]          List processes (--sort cpu|mem|pid, -n, -f <text>, --json)
+  ps kill [server] [pids...]          Stop processes (SIGTERM; --force for SIGKILL)
+  exec <server> [command...]          Run a command on one server, several (web,db) or --all (alias: run)
   mcp                  Start the MCP server for AI CLIs
 ```
 
 Forward specs follow `ssh -L`: `5432`, `8080:80`, `8080:db.internal:5432`, `0.0.0.0:8080:localhost:80` (`0` = any free local port). With no specs, `termloop forward` lists the ports listening on the server so you can pick one.
+
+`stats` and `net` are full-screen and refresh every 2s (`-i` to change). Press `q` to quit. `--once` prints a single snapshot and `--json` prints machine-readable output, so both work in scripts. Use `--` before a command that has its own flags: `termloop exec prod -- df -h`.
+
+Colours follow the TermLoop brand palette, scaled to what your terminal supports (24-bit, 256 or 16 colours). `NO_COLOR=1` turns them off, and piped output is never coloured.
 
 Storage paths are `<storage>:<bucket>/<path>`, or `<storage>:/<path>` for the account's default bucket.
 

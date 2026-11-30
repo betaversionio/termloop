@@ -1,5 +1,5 @@
 import type { TermLoopClient, TerminalHandle } from "@termloop/client";
-import { ConnectionsService } from "../connections/connections.service.js";
+import { ConnectionsService, withoutSecrets } from "../connections/connections.service.js";
 import { TerminalService } from "../terminal/terminal.service.js";
 import { SftpService } from "../sftp/sftp.service.js";
 import { StatsService } from "../stats/stats.service.js";
@@ -7,6 +7,7 @@ import { KeychainService } from "../keychain/keychain.service.js";
 import { StorageService } from "../storage/storage.service.js";
 import { TunnelService } from "../tunnel/tunnel.service.js";
 import { StorageClientService } from "../storage/storage-client.service.js";
+import { SshService } from "../ssh/ssh.service.js";
 
 /** Wraps an already-open channel; `owns` controls whether close() actually tears it down. */
 function wrapChannel(terminal: TerminalService, channelId: string, owns: boolean): TerminalHandle {
@@ -37,8 +38,9 @@ export function createLocalClient(services: {
   storage: StorageService;
   storageClient: StorageClientService;
   tunnels: TunnelService;
+  ssh: SshService;
 }): TermLoopClient {
-  const { connections, terminal, sftp, stats, keychain, storage, storageClient, tunnels } = services;
+  const { connections, terminal, sftp, stats, keychain, storage, storageClient, tunnels, ssh } = services;
 
   return {
     connections: {
@@ -48,15 +50,15 @@ export function createLocalClient(services: {
       async get(id) {
         const connection = connections.get(id);
         if (!connection) throw new Error("Connection not found");
-        return connection;
+        return withoutSecrets(connection);
       },
       async create(input) {
-        return connections.create(input);
+        return withoutSecrets(connections.create(input));
       },
       async update(id, updates) {
         const updated = connections.update(id, updates);
         if (!updated) throw new Error("Connection not found");
-        return updated;
+        return withoutSecrets(updated);
       },
       async delete(id) {
         const deleted = connections.delete(id);
@@ -146,6 +148,12 @@ export function createLocalClient(services: {
     stats: {
       get: (connectionId) => stats.getStats(connectionId),
       systemInfo: (connectionId) => stats.getSystemInfo(connectionId, false),
+      processes: (connectionId) => stats.getProcesses(connectionId),
+      network: (connectionId) => stats.getNetwork(connectionId),
+    },
+
+    ssh: {
+      exec: (connectionId, command) => ssh.exec(connectionId, command),
     },
   };
 }

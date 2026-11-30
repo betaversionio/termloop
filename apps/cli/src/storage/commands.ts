@@ -1,8 +1,9 @@
 import fs from "fs";
+import { header } from "../theme.js";
 import os from "os";
 import path from "path";
 import type { Command } from "commander";
-import open from "open";
+import { openBrowser } from "../openBrowser.js";
 import * as p from "@clack/prompts";
 import type { StorageCredential, StorageCredentialInput, TermLoopClient } from "@termloop/client";
 import { c, connectDaemon, formatBytes, orExit, run, shellQuote, spinner, type DaemonOpts } from "../ui.js";
@@ -60,9 +61,9 @@ Storage accounts are shared with the TermLoop browser UI.`
     .action(
       run(async (_opts: unknown, cmd: Command) => {
         const client = await daemon(cmd);
-        p.intro(c.bold("Add storage"));
+        p.intro(header("Add storage"));
         const cred = await addStorageFlow(client);
-        p.outro(cred ? `Browse it with ${c.cyan(`termloop storage ls ${shellQuote(cred.name)}:`)}` : "Nothing saved.");
+        p.outro(cred ? `Browse it with ${c.accent(`termloop storage ls ${shellQuote(cred.name)}:`)}` : "Nothing saved.");
       })
     );
 
@@ -95,7 +96,7 @@ Storage accounts are shared with the TermLoop browser UI.`
           if (!ok) return;
         }
         await client.storage.delete(cred.id);
-        console.log(`  ${c.green("✔")} Removed ${cred.name}`);
+        console.log(`  ${c.success("✔")} Removed ${cred.name}`);
       })
     );
 
@@ -140,7 +141,7 @@ Storage accounts are shared with the TermLoop browser UI.`
         if (!r.path || r.path.endsWith("/")) throw new Error("url needs a file path, not a folder.");
         const url = await client.storage.signedUrl(r.cred.id, r.bucket, r.path, { inline: opts.inline || opts.open });
         console.log(url);
-        if (opts.open) await open(url);
+        if (opts.open) await openBrowser(url);
       })
     );
 
@@ -176,7 +177,7 @@ async function listCmd(client: TermLoopClient, arg: string | undefined, opts: { 
       return print(all.map(({ id, name, type, provider, defaultBucket }) => ({ id, name, type, provider, defaultBucket })));
     }
     if (all.length === 0) {
-      console.log(`\n  No storage accounts. Add one with ${c.cyan("termloop storage add")}\n`);
+      console.log(`\n  No storage accounts. Add one with ${c.accent("termloop storage add")}\n`);
       return;
     }
     const w = Math.max(4, ...all.map((x) => x.name.length));
@@ -195,7 +196,7 @@ async function listCmd(client: TermLoopClient, arg: string | undefined, opts: { 
     if (opts.json) return print(buckets);
     for (const b of buckets) {
       const tag = b.name === cred.defaultBucket ? c.dim("  (default)") : "";
-      console.log(`  ${c.cyan(b.name)}${tag}`);
+      console.log(`  ${c.accent(b.name)}${tag}`);
     }
     if (buckets.length === 0) console.log(c.dim("  (no buckets)"));
     return;
@@ -231,7 +232,7 @@ async function listCmd(client: TermLoopClient, arg: string | undefined, opts: { 
     console.log(c.dim(`  (empty) ${formatRemote({ ...r, path: prefix })}`));
     return;
   }
-  for (const f of folders) console.log(`  ${"".padStart(8)}  ${"".padEnd(16)}  ${c.cyan(baseName(f) + "/")}`);
+  for (const f of folders) console.log(`  ${"".padStart(8)}  ${"".padEnd(16)}  ${c.accent(baseName(f) + "/")}`);
   for (const o of objects) {
     const when = o.lastModified ? new Date(o.lastModified).toISOString().slice(0, 16).replace("T", " ") : "";
     console.log(`  ${formatBytes(o.size).padStart(8)}  ${c.dim(when.padEnd(16))}  ${o.name}`);
@@ -250,7 +251,7 @@ async function getCmd(client: TermLoopClient, r: Remote, local: string | undefin
     s.start(`Downloading ${formatRemote(r)}`);
     try {
       const size = await downloadObject(client, r, r.path, dest);
-      s.stop(`${c.green("Downloaded")} ${dest} ${c.dim(`(${formatBytes(size)})`)}`);
+      s.stop(`${c.success("Downloaded")} ${dest} ${c.dim(`(${formatBytes(size)})`)}`);
     } catch (err) {
       const folder = await isRemoteFolder(client, r).catch(() => false);
       s.error(folder ? `${formatRemote(r)} is a folder — add -r to download it.` : (err as Error).message);
@@ -281,7 +282,7 @@ async function getCmd(client: TermLoopClient, r: Remote, local: string | undefin
     bytes += await downloadObject(client, r, o.key, dest);
     done++;
   }
-  s.stop(`${c.green("Downloaded")} ${done} file${done === 1 ? "" : "s"} (${formatBytes(bytes)}) to ${path.relative(process.cwd(), baseDir) || "."}`);
+  s.stop(`${c.success("Downloaded")} ${done} file${done === 1 ? "" : "s"} (${formatBytes(bytes)}) to ${path.relative(process.cwd(), baseDir) || "."}`);
 }
 
 async function putCmd(client: TermLoopClient, sources: string[], dest: Remote, recursive: boolean): Promise<void> {
@@ -328,7 +329,7 @@ async function putCmd(client: TermLoopClient, sources: string[], dest: Remote, r
     }
   }
   const where = jobs.length === 1 ? formatRemote({ ...dest, path: jobs[0].key }) : formatRemote({ ...dest, path: prefix });
-  s.stop(`${c.green("Uploaded")} ${jobs.length} file${jobs.length === 1 ? "" : "s"} (${formatBytes(bytes)}) → ${where}`);
+  s.stop(`${c.success("Uploaded")} ${jobs.length} file${jobs.length === 1 ? "" : "s"} (${formatBytes(bytes)}) → ${where}`);
 }
 
 /** Returns false if the user declined the confirmation. */
@@ -352,7 +353,7 @@ async function deleteCmd(client: TermLoopClient, r: Remote, opts: { recursive?: 
 
   if (folder) await client.storage.deleteFolder(r.cred.id, r.bucket, asFolder(r.path));
   else await client.storage.deleteObject(r.cred.id, r.bucket, r.path);
-  console.log(`  ${c.green("✔")} Deleted ${what}`);
+  console.log(`  ${c.success("✔")} Deleted ${what}`);
   return true;
 }
 
@@ -433,7 +434,7 @@ async function addStorageFlow(client: TermLoopClient): Promise<StorageCredential
   s.start("Testing credentials");
   try {
     await client.storage.testInput(input);
-    s.stop(c.green("Credentials work"));
+    s.stop(c.success("Credentials work"));
   } catch (err) {
     s.error(`Test failed: ${(err as Error).message}`);
     const keep = orExit(await p.confirm({ message: "Save it anyway?", initialValue: false }));
@@ -458,9 +459,9 @@ type Choice =
   | { kind: "switch" }
   | { kind: "exit" };
 
-async function explore(client: TermLoopClient): Promise<void> {
+export async function explore(client: TermLoopClient): Promise<void> {
   if (!process.stdin.isTTY) throw new Error("Interactive mode needs a terminal — see `termloop storage --help`.");
-  p.intro(c.bold("TermLoop storage"));
+  p.intro(header("Storage"));
 
   let cred = await pickStorage(client);
   if (!cred) {
@@ -494,16 +495,16 @@ async function explore(client: TermLoopClient): Promise<void> {
         options.push({ value: id, label, hint });
       };
       if (prefix) add({ kind: "up" }, c.dim(".."));
-      for (const f of folders) add({ kind: "folder", prefix: f }, c.cyan(`${baseName(f)}/`));
+      for (const f of folders) add({ kind: "folder", prefix: f }, c.accent(`${baseName(f)}/`));
       for (const o of files) {
         const when = o.lastModified ? new Date(o.lastModified).toISOString().slice(0, 10) : "";
         add({ kind: "file", key: o.key, size: o.size }, o.name, `${formatBytes(o.size)}  ${when}`);
       }
-      if (token) add({ kind: "more" }, c.yellow("… load more"));
-      add({ kind: "upload" }, c.green("↑ Upload here…"));
+      if (token) add({ kind: "more" }, c.warn("… load more"));
+      add({ kind: "upload" }, c.success("↑ Upload here…"));
       if (prefix) {
         add({ kind: "download-folder" }, "↓ Download this folder");
-        add({ kind: "delete-folder" }, c.red("✖ Delete this folder"));
+        add({ kind: "delete-folder" }, c.error("✖ Delete this folder"));
       }
       add({ kind: "switch" }, "⇄ Switch bucket / storage");
       add({ kind: "exit" }, c.dim("Exit"));
@@ -582,7 +583,7 @@ async function fileActions(client: TermLoopClient, r: Remote, size: number): Pro
         { value: "download", label: `Download to ./${baseName(r.path)}` },
         { value: "open", label: "Open in browser" },
         { value: "url", label: "Show presigned link", hint: "valid 1h" },
-        { value: "delete", label: c.red("Delete") },
+        { value: "delete", label: c.error("Delete") },
         { value: "back", label: c.dim("Back") },
       ],
     })
@@ -596,7 +597,7 @@ async function fileActions(client: TermLoopClient, r: Remote, size: number): Pro
     }
     await getCmd(client, r, dest, false);
   } else if (action === "open") {
-    await open(await client.storage.signedUrl(r.cred.id, r.bucket, r.path, { inline: true }));
+    await openBrowser(await client.storage.signedUrl(r.cred.id, r.bucket, r.path, { inline: true }));
     p.log.info("Opened in your browser.");
   } else if (action === "url") {
     p.log.message(await client.storage.signedUrl(r.cred.id, r.bucket, r.path));

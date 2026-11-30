@@ -1,6 +1,6 @@
 import { Controller, Get, Param, Query, Res, Inject } from "@nestjs/common";
 import type { Response } from "express";
-import type { ApiResponse, ServerStats, ServerSystemInfo, ProcessInfo } from "@termloop/shared";
+import type { ApiResponse, ServerStats, ServerSystemInfo, ProcessInfo, NetworkStats } from "@termloop/shared";
 import { StatsService } from "./stats.service.js";
 
 @Controller("stats")
@@ -32,6 +32,21 @@ export class StatsController {
       return { success: true, data };
     } catch (err: unknown) {
       const error = err instanceof Error ? err.message : "Failed to get processes";
+      res.status(500);
+      return { success: false, error };
+    }
+  }
+
+  @Get(":connectionId/network")
+  async getNetwork(
+    @Param("connectionId") connectionId: string,
+    @Res({ passthrough: true }) res: Response
+  ): Promise<ApiResponse<NetworkStats>> {
+    try {
+      const data = await this.stats.getNetwork(connectionId);
+      return { success: true, data };
+    } catch (err: unknown) {
+      const error = err instanceof Error ? err.message : "Failed to get network stats";
       res.status(500);
       return { success: false, error };
     }

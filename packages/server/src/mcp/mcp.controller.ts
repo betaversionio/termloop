@@ -11,6 +11,7 @@ import { KeychainService } from "../keychain/keychain.service.js";
 import { StorageService } from "../storage/storage.service.js";
 import { StorageClientService } from "../storage/storage-client.service.js";
 import { TunnelService } from "../tunnel/tunnel.service.js";
+import { SshService } from "../ssh/ssh.service.js";
 import { createLocalClient } from "./local-client.js";
 
 @Controller("mcp")
@@ -23,7 +24,8 @@ export class McpController {
     @Inject(KeychainService) private readonly keychain: KeychainService,
     @Inject(StorageService) private readonly storage: StorageService,
     @Inject(StorageClientService) private readonly storageClient: StorageClientService,
-    @Inject(TunnelService) private readonly tunnels: TunnelService
+    @Inject(TunnelService) private readonly tunnels: TunnelService,
+    @Inject(SshService) private readonly ssh: SshService
   ) {}
 
   @Post()
@@ -37,6 +39,7 @@ export class McpController {
       storage: this.storage,
       storageClient: this.storageClient,
       tunnels: this.tunnels,
+      ssh: this.ssh,
     });
 
     const server = new McpServer({ name: "termloop", version: "0.1.0" });

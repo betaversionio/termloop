@@ -1,4 +1,5 @@
 import fs from "fs";
+import { header } from "../theme.js";
 import os from "os";
 import path from "path";
 import type { Command } from "commander";
@@ -46,7 +47,7 @@ Connections are shared with the TermLoop browser UI.`
     .action(
       run(async (destination: string | undefined, opts: AddOpts, cmd: Command) => {
         const client = await connect(cmd.optsWithGlobals<DaemonOpts>());
-        p.intro(c.bold("Add SSH connection"));
+        p.intro(header("Add SSH connection"));
         const conn = await addConnectionFlow(client, { ...opts, destination });
         if (!conn) return;
         if (opts.connect !== false && process.stdin.isTTY) {
@@ -57,7 +58,7 @@ Connections are shared with the TermLoop browser UI.`
             return;
           }
         }
-        p.outro(`Open it any time with ${c.cyan(`termloop ssh ${shellQuote(conn.name)}`)}`);
+        p.outro(`Open it any time with ${c.accent(`termloop ssh ${shellQuote(conn.name)}`)}`);
       })
     );
 
@@ -80,7 +81,7 @@ Connections are shared with the TermLoop browser UI.`
         }
 
         if (conns.length === 0) {
-          console.log(`\n  No saved connections. Add one with ${c.cyan("termloop ssh add")}\n`);
+          console.log(`\n  No saved connections. Add one with ${c.accent("termloop ssh add")}\n`);
           return;
         }
 
@@ -117,7 +118,7 @@ Connections are shared with the TermLoop browser UI.`
         }
 
         await client.connections.delete(conn.id);
-        console.log(`  ${c.green("✔")} Removed ${conn.name}`);
+        console.log(`  ${c.success("✔")} Removed ${conn.name}`);
       })
     );
 }
@@ -216,7 +217,7 @@ export async function resolveConnection(
       hint: [target(x), ...(x.tags ?? []).map((t) => `#${t}`)].join("  "),
     })
   );
-  if (allowAdd) options.push({ value: ADD_NEW, label: c.green("+ Add a new connection") });
+  if (allowAdd) options.push({ value: ADD_NEW, label: c.success("+ Add a new connection") });
 
   const picked = orExit(
     await p.autocomplete<ServerConnection | typeof ADD_NEW>({
@@ -296,7 +297,7 @@ function readKeyFile(file: string): string {
   return content;
 }
 
-async function addConnectionFlow(client: TermLoopClient, opts: AddOpts): Promise<ServerConnection | null> {
+export async function addConnectionFlow(client: TermLoopClient, opts: AddOpts): Promise<ServerConnection | null> {
   const prefill = opts.destination ? parseDestination(opts.destination) : undefined;
 
   const hostInput = orExit(
@@ -386,7 +387,7 @@ async function addConnectionFlow(client: TermLoopClient, opts: AddOpts): Promise
     s.start(`Testing ${target(input)}`);
     try {
       await client.connections.testInput(input);
-      s.stop(`${c.green("Connected")} to ${target(input)}`);
+      s.stop(`${c.success("Connected")} to ${target(input)}`);
     } catch (err) {
       s.error(`Couldn't connect: ${(err as Error).message}`);
       const keep = orExit(await p.confirm({ message: "Save it anyway?", initialValue: false }));

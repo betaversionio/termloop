@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { Command } from "commander";
-import open from "open";
+import { openBrowser } from "./openBrowser.js";
 import path from "path";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
@@ -11,6 +11,9 @@ import { dynamicImport } from "./dynamicImport.js";
 import { registerSshCommands } from "./ssh/commands.js";
 import { registerStorageCommands } from "./storage/commands.js";
 import { registerForwardCommands } from "./forward/commands.js";
+import { registerMonitorCommands } from "./monitor/commands.js";
+import { registerMenuCommand } from "./menu.js";
+import { c } from "./theme.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -38,19 +41,16 @@ program
     const port = parseInt(opts.port);
     const host: string = opts.host;
 
-    const cyan = (s: string) => `\x1b[36m${s}\x1b[0m`;
-    const green = (s: string) => `\x1b[32m${s}\x1b[0m`;
-    const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
-    const bold = (s: string) => `\x1b[1m${s}\x1b[0m`;
+    const { accent: cyan, success: green, dim, bold, brand } = c;
 
-    console.log(`\n  ${dim("Starting")} ${bold(cyan("TermLoop"))}${dim("...")}\n`);
+    console.log(`\n  ${dim("Starting")} ${bold(brand("◆ TermLoop"))}${dim("...")}\n`);
 
     const existing = await findRunningDaemon(port);
     if (existing) {
       const url = `http://localhost:${existing.port}`;
       console.log(`  ${green("Already running")} at ${cyan(url)}\n`);
       if (opts.open !== false) {
-        open(url);
+        openBrowser(url);
       }
       return;
     }
@@ -86,7 +86,7 @@ program
         if (raced) {
           const url = `http://localhost:${raced.port}`;
           console.log(`  ${green("Already running")} at ${cyan(url)}\n`);
-          if (opts.open !== false) open(url);
+          if (opts.open !== false) openBrowser(url);
           return;
         }
       }
@@ -100,7 +100,7 @@ program
       console.log(`  ${green("Ready!")} ${bold("TermLoop")} is running at ${cyan(url)}`);
       if (token) {
         // Exposed: other machines need the token. This machine never does.
-        const yellow = (s: string) => `\x1b[33m${s}\x1b[0m`;
+        const yellow = c.warn;
         const shown = host === "0.0.0.0" || host === "::" ? "<this-machine's-ip>" : host;
         console.log(`\n  ${yellow("Exposed")} on ${bold(host)}:${port}. Other devices sign in with the access token:`);
         console.log(`  ${cyan(`http://${shown}:${port}/?token=${token}`)}`);
@@ -109,7 +109,7 @@ program
       console.log(`\n  ${dim("Press")} ${dim(bold("Ctrl+C"))} ${dim("to stop")}\n`);
 
       if (opts.open !== false) {
-        open(url);
+        openBrowser(url);
       }
     });
   });
@@ -126,6 +126,8 @@ program
 registerSshCommands(program);
 registerStorageCommands(program);
 registerForwardCommands(program);
+registerMonitorCommands(program);
+registerMenuCommand(program, version);
 
 // Explicit rather than relying on commander's auto-detection: it treats any process
 // with `process.versions.electron` set as "running under Electron" and then guesses

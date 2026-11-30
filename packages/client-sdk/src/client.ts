@@ -1,9 +1,12 @@
 import WebSocket from "ws";
 import type {
   ApiResponse,
+  NetworkInterfaceStats,
   BucketInfo,
   BucketObjectListing,
   BucketStats,
+  NetworkStats,
+  ProcessInfo,
   RemoteFile,
   RemotePort,
   ServerConnection,
@@ -19,6 +22,9 @@ import type {
 } from "@termloop/shared";
 
 export type {
+  NetworkInterfaceStats,
+  NetworkStats,
+  ProcessInfo,
   BucketInfo,
   BucketObjectListing,
   BucketStats,
@@ -109,7 +115,20 @@ export interface TermLoopClient {
   stats: {
     get(connectionId: string): Promise<ServerStats>;
     systemInfo(connectionId: string): Promise<ServerSystemInfo>;
+    /** Top ~100 processes by CPU. */
+    processes(connectionId: string): Promise<ProcessInfo[]>;
+    network(connectionId: string): Promise<NetworkStats>;
   };
+  ssh: {
+    /** Runs a command over the connection (no TTY) and returns its buffered output. */
+    exec(connectionId: string, command: string): Promise<ExecResult>;
+  };
+}
+
+export interface ExecResult {
+  stdout: string;
+  stderr: string;
+  code: number;
 }
 
 interface TerminalSocket {
@@ -326,6 +345,16 @@ export function createClient(opts: { baseUrl: string }): TermLoopClient {
     stats: {
       get: (connectionId) => request<ServerStats>(`/stats/${connectionId}`),
       systemInfo: (connectionId) => request<ServerSystemInfo>(`/stats/${connectionId}/system-info`),
+      processes: (connectionId) => request<ProcessInfo[]>(`/stats/${connectionId}/processes`),
+      network: (connectionId) => request<NetworkStats>(`/stats/${connectionId}/network`),
+    },
+
+    ssh: {
+      exec: (connectionId, command) =>
+        request<ExecResult>(`/ssh/${connectionId}/exec`, {
+          method: "POST",
+          body: JSON.stringify({ command }),
+        }),
     },
   };
 }

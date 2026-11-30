@@ -1,6 +1,6 @@
 import { Injectable, Inject } from "@nestjs/common";
 import { Client } from "ssh2";
-import type { ServerStats, ServerSystemInfo, ProcessInfo } from "@termloop/shared";
+import type { ServerStats, ServerSystemInfo, ProcessInfo, NetworkStats, NetworkInterfaceStats } from "@termloop/shared";
 import { StoreService } from "../store/store.service.js";
 import { SshService } from "../ssh/ssh.service.js";
 
@@ -118,6 +118,96 @@ export class StatsService {
         };
       })
       .filter((p): p is ProcessInfo => p !== null && p.pid > 0);
+  }
+
+  /** Interface counters/addresses and TCP socket states (Linux; other systems return what they can). */
+  async getNetwork(connectionId: string): Promise<NetworkStats> {
+    const config = this.store.servers.findById(connectionId);
+    if (!config) {
+      throw new Error('Connection not found');
+    }
+
+    const client = await this.ssh.createSSHConnection(config);
+    // One round trip: sections are separated by @@ markers.
+    const output = await this.execCommand(
+      client,
+      [
+        "cat /proc/uptime 2>/dev/null",
+        "echo @@DEV; cat /proc/net/dev 2>/dev/null",
+        "echo @@ADDR; ip -o addr show 2>/dev/null",
+        "echo @@LINK; ip -o link show 2>/dev/null",
+        "echo @@TCP; if command -v ss >/dev/null 2>&1; then ss -tan 2>/dev/null | awk 'NR>1{print $1}'; " +
+          "else netstat -tan 2>/dev/null | awk '/^tcp/{print $6}'; fi | sort | uniq -c",
+      ].join("; ")
+    );
+
+    const sections: Record<string, string[]> = { UP: [] };
+    let current = "UP";
+    for (const line of output.split("\n")) {
+      const marker = line.match(/^@@(\w+)$/);
+      if (marker) {
+        current = marker[1];
+        sections[current] = [];
+      } else if (line.trim()) {
+        sections[current].push(line);
+      }
+    }
+
+    const ifaces = new Map<string, NetworkInterfaceStats>();
+    const iface = (name: string) => {
+      let i = ifaces.get(name);
+      if (!i) {
+        i = { name, addresses: [], rxBytes: 0, txBytes: 0, rxPackets: 0, txPackets: 0, rxErrors: 0, txErrors: 0 };
+        ifaces.set(name, i);
+      }
+      return i;
+    };
+
+    // /proc/net/dev: "  eth0: rxBytes rxPackets rxErrs ... (8 rx fields) txBytes txPackets txErrs ..."
+    for (const line of sections.DEV ?? []) {
+      const colon = line.indexOf(":");
+      if (colon === -1 || line.includes("|")) continue;
+      const f = line.slice(colon + 1).trim().split(/\s+/).map((n) => parseInt(n, 10) || 0);
+      if (f.length < 11) continue;
+      Object.assign(iface(line.slice(0, colon).trim()), {
+        rxBytes: f[0],
+        rxPackets: f[1],
+        rxErrors: f[2],
+        txBytes: f[8],
+        txPackets: f[9],
+        txErrors: f[10],
+      });
+    }
+
+    // "2: eth0    inet 10.0.0.5/24 brd ... scope global eth0"
+    for (const line of sections.ADDR ?? []) {
+      const t = line.trim().split(/\s+/);
+      if (t.length < 4 || (t[2] !== "inet" && t[2] !== "inet6")) continue;
+      iface(t[1].replace(/@.*$/, "")).addresses.push(t[3]);
+    }
+
+    // "2: eth0: <BROADCAST,UP,LOWER_UP> mtu 1500 ... state UP ... link/ether 52:54:00:12:34:56 brd ..."
+    for (const line of sections.LINK ?? []) {
+      const name = line.match(/^\d+:\s+([^:\s@]+)/)?.[1];
+      if (!name) continue;
+      const i = iface(name);
+      i.state = line.match(/\bstate (\S+)/)?.[1];
+      i.mac = line.match(/link\/ether (\S+)/)?.[1];
+    }
+
+    const tcp: Record<string, number> = {};
+    for (const line of sections.TCP ?? []) {
+      const [count, state] = line.trim().split(/\s+/);
+      if (!state) continue;
+      const key = state.toLowerCase().replace(/_/g, "-").replace(/^estab$/, "established");
+      tcp[key] = (tcp[key] ?? 0) + (parseInt(count, 10) || 0);
+    }
+
+    return {
+      uptime: parseFloat(sections.UP[0]?.split(/\s+/)[0] ?? "") || 0,
+      interfaces: [...ifaces.values()],
+      tcp,
+    };
   }
 
   private execCommand(client: Client, command: string): Promise<string> {

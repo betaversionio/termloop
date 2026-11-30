@@ -7,7 +7,7 @@ import { resolveConnection } from "../ssh/commands.js";
 import { target } from "../ssh/session.js";
 import { c, connectDaemon, formatBytes, orExit, run, spinner, type DaemonOpts } from "../ui.js";
 
-interface ForwardOpts {
+export interface ForwardOpts {
   detach?: boolean;
   expose?: boolean;
 }
@@ -60,7 +60,7 @@ Examples:
           return;
         }
         if (tunnels.length === 0) {
-          console.log(`\n  No active forwards. Start one with ${c.cyan("termloop forward")}\n`);
+          console.log(`\n  No active forwards. Start one with ${c.accent("termloop forward")}\n`);
           return;
         }
         printTable(tunnels);
@@ -147,7 +147,7 @@ const local = (t: { bindHost?: string; localPort?: number }) =>
   `${!t.bindHost || t.bindHost === "127.0.0.1" ? "localhost" : t.bindHost}:${t.localPort || "auto"}`;
 const remote = (t: Pick<TunnelInfo, "remoteHost" | "remotePort">) => `${t.remoteHost}:${t.remotePort}`;
 
-async function forwardCmd(client: TermLoopClient, server: string | undefined, specs: string[], opts: ForwardOpts) {
+export async function forwardCmd(client: TermLoopClient, server: string | undefined, specs: string[], opts: ForwardOpts) {
   if (opts.detach && daemonIsInProcess()) {
     throw new Error(
       "No TermLoop daemon is running for the forward to live in. Start one first (e.g. `termloop --no-open` " +
@@ -175,13 +175,13 @@ async function forwardCmd(client: TermLoopClient, server: string | undefined, sp
 
   for (const t of started) {
     const reused = before.has(t.id) ? c.dim("  (already running)") : "";
-    const exposed = t.bindHost !== "127.0.0.1" ? c.yellow("  ⚠ reachable from your network") : "";
-    console.log(`  ${c.cyan(local(t).padEnd(22))} →  ${remote(t)}${reused}${exposed}`);
+    const exposed = t.bindHost !== "127.0.0.1" ? c.warn("  ⚠ reachable from your network") : "";
+    console.log(`  ${c.accent(local(t).padEnd(22))} →  ${remote(t)}${reused}${exposed}`);
   }
 
   if (opts.detach) {
     console.log(
-      `\n  Running in the background. ${c.dim("See")} ${c.cyan("termloop forward ls")}${c.dim(", stop with")} ${c.cyan(
+      `\n  Running in the background. ${c.dim("See")} ${c.accent("termloop forward ls")}${c.dim(", stop with")} ${c.accent(
         `termloop forward stop ${started.map((t) => t.id).join(" ")}`
       )}\n`
     );
@@ -218,7 +218,7 @@ async function pickForward(client: TermLoopClient, conn: ServerConnection, expos
           label: `${String(x.port).padEnd(6)}${x.process ?? ""}`,
           hint: x.address,
         })),
-        { value: MANUAL, label: c.green("Enter host:port manually…") },
+        { value: MANUAL, label: c.success("Enter host:port manually…") },
       ],
     })
   );
@@ -284,7 +284,7 @@ async function watch(client: TermLoopClient, tunnels: TunnelInfo[], preexisting:
     stopping = true;
     const ours = tunnels.filter((t) => !preexisting.has(t.id));
     await Promise.all(ours.map((t) => client.tunnels.stop(t.id).catch(() => {})));
-    console.log(`\n  ${c.green("✔")} Stopped ${ours.length} forward${ours.length === 1 ? "" : "s"}.`);
+    console.log(`\n  ${c.success("✔")} Stopped ${ours.length} forward${ours.length === 1 ? "" : "s"}.`);
     process.exit(0);
   };
   // SIGHUP = the terminal was closed; don't leave the forward running in the daemon.
@@ -303,9 +303,9 @@ async function watch(client: TermLoopClient, tunnels: TunnelInfo[], preexisting:
 
     for (const prev of [...last.values()]) {
       const cur = now.find((t) => t.id === prev.id);
-      const label = c.cyan(String(prev.localPort).padStart(5));
+      const label = c.accent(String(prev.localPort).padStart(5));
       if (!cur) {
-        console.log(`  ${label}  ${c.yellow("stopped elsewhere")}`);
+        console.log(`  ${label}  ${c.warn("stopped elsewhere")}`);
         last.delete(prev.id);
         continue;
       }
@@ -317,7 +317,7 @@ async function watch(client: TermLoopClient, tunnels: TunnelInfo[], preexisting:
           )}`
         );
       }
-      if (cur.lastError && cur.lastError !== prev.lastError) console.log(`  ${label}  ${c.red(cur.lastError)}`);
+      if (cur.lastError && cur.lastError !== prev.lastError) console.log(`  ${label}  ${c.error(cur.lastError)}`);
       last.set(cur.id, cur);
     }
     if (last.size === 0) {
@@ -329,7 +329,7 @@ async function watch(client: TermLoopClient, tunnels: TunnelInfo[], preexisting:
 
 // ── ls / stop ───────────────────────────────────────────────────────────────
 
-function printTable(tunnels: TunnelInfo[]): void {
+export function printTable(tunnels: TunnelInfo[]): void {
   const rows = tunnels.map((t) => ({
     id: t.id,
     server: t.connectionName,
@@ -348,13 +348,13 @@ function printTable(tunnels: TunnelInfo[]): void {
   );
   for (const r of rows) {
     console.log(
-      `  ${c.dim(r.id.padEnd(wi))}  ${c.bold(r.server.padEnd(ws))}  ${c.cyan(r.local.padEnd(wl))}  ${r.remote.padEnd(wr)}  ${r.conns.padEnd(wc)}  ${r.traffic.padEnd(wt)}  ${c.red(r.err)}`
+      `  ${c.dim(r.id.padEnd(wi))}  ${c.bold(r.server.padEnd(ws))}  ${c.accent(r.local.padEnd(wl))}  ${r.remote.padEnd(wr)}  ${r.conns.padEnd(wc)}  ${r.traffic.padEnd(wt)}  ${c.error(r.err)}`
     );
   }
   console.log();
 }
 
-async function stopCmd(client: TermLoopClient, which: string[]): Promise<void> {
+export async function stopCmd(client: TermLoopClient, which: string[]): Promise<void> {
   const all = await client.tunnels.list();
   if (all.length === 0) {
     console.log("  No active forwards.");
@@ -388,7 +388,7 @@ async function stopCmd(client: TermLoopClient, which: string[]): Promise<void> {
 
   for (const t of chosen) {
     await client.tunnels.stop(t.id);
-    console.log(`  ${c.green("✔")} Stopped ${local(t)} → ${remote(t)} ${c.dim(`(${t.connectionName})`)}`);
+    console.log(`  ${c.success("✔")} Stopped ${local(t)} → ${remote(t)} ${c.dim(`(${t.connectionName})`)}`);
   }
 }
 
