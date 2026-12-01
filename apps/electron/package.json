@@ -56,6 +56,7 @@
     "mac": {
       "icon": "build/icon.icns",
       "category": "public.app-category.developer-tools",
+      "identity": "-",
       "target": [
         {
           "target": "dmg",
