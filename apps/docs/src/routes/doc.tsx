@@ -5,6 +5,7 @@ import { toJsxRuntime, type Components } from "hast-util-to-jsx-runtime";
 import { loadPage } from "@/lib/docs.server";
 import { DocsLayout } from "@/components/layout";
 import { Callout, Code } from "@/components/ui";
+import { DownloadButtons } from "@/components/download";
 
 /** Runs at build time for every page listed in react-router.config.ts. */
 export async function loader({ params }: LoaderFunctionArgs) {
@@ -61,7 +62,13 @@ function CalloutBlock(props: Props) {
   );
 }
 
-const components = { a: DocLink, codeblock: CodeBlock, callout: CalloutBlock } as unknown as Partial<Components>;
+// Custom elements usable in the Markdown: <download-buttons></download-buttons>.
+const components = {
+  a: DocLink,
+  codeblock: CodeBlock,
+  callout: CalloutBlock,
+  "download-buttons": DownloadButtons,
+} as unknown as Partial<Components>;
 
 export default function DocPage() {
   const { page, prev, next, headings, tree } = useLoaderData<typeof loader>();

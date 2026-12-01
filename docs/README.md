@@ -11,6 +11,7 @@ The TermLoop documentation, rendered at **https://betaversionio.github.io/termlo
 - **Screenshots**: `![alt](../images/file.png "caption")`.
 - **Steps**: an ordered list whose items start with a bold title.
 - **Links**: to other pages as `./page.md#anchor`. Keys: `<kbd>Ctrl</kbd>`. Tables: GFM.
+- **Desktop downloads**: `<download-buttons></download-buttons>` on its own line renders the OS-detecting download panel (`apps/docs/src/components/download.tsx`).
 
 ## Pages
 

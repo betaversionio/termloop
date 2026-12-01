@@ -14,6 +14,7 @@ import {
 import { TopBar } from "@/components/layout";
 import { GithubIcon } from "@/components/github-icon";
 import { Code } from "@/components/ui";
+import { DownloadButton } from "@/components/download";
 import { shots } from "@/lib/images";
 
 const FEATURES = [
@@ -128,10 +129,11 @@ export default function Home() {
             everything stays on your machine.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 animate-rise sm:flex-row" style={{ animationDelay: "260ms" }}>
+            <DownloadButton />
             <CopyCommand command="npx termloop" />
             <Link
               to="/docs/introduction"
-              className="flex items-center gap-2 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-5 py-3 text-sm font-bold text-zinc-950 shadow-[0_10px_30px_-10px_rgba(245,158,11,0.8)] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+              className="flex items-center gap-2 rounded-xl border border-border px-5 py-3 text-sm font-semibold transition-colors hover:border-primary/50"
             >
               Get started <ArrowRight size={16} />
             </Link>
@@ -144,7 +146,13 @@ export default function Home() {
               <GithubIcon size={16} /> GitHub
             </a>
           </div>
-          <p className="mt-3 font-mono text-xs text-muted-foreground">v{__APP_VERSION__} · MIT · Node.js 18+</p>
+          <p className="mt-3 font-mono text-xs text-muted-foreground">
+            Desktop app for macOS, Windows and Linux ·{" "}
+            <Link to="/docs/desktop-app#download" className="underline-offset-2 hover:text-foreground hover:underline">
+              all downloads
+            </Link>{" "}
+            · CLI v{__APP_VERSION__} · MIT
+          </p>
 
           <div className="relative mx-auto mt-14 max-w-5xl animate-rise" style={{ animationDelay: "320ms" }}>
             <div className="absolute -inset-4 rounded-3xl bg-primary/10 blur-2xl" />
@@ -223,8 +231,9 @@ termloop mcp                      # MCP server for AI CLIs`}</Code>
       <section className="mx-auto max-w-6xl px-4 pb-20 md:px-6">
         <div className="relative overflow-hidden rounded-3xl border border-border bg-card px-6 py-12 text-center">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(245,158,11,0.16),transparent_65%)]" />
-          <h2 className="relative text-3xl font-black tracking-tight uppercase italic md:text-4xl">Ready in one command</h2>
+          <h2 className="relative text-3xl font-black tracking-tight uppercase italic md:text-4xl">Ready in one click</h2>
           <div className="relative mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <DownloadButton />
             <CopyCommand command="npx termloop" />
             <Link to="/docs/installation" className="text-sm font-semibold text-primary hover:underline">
               Other ways to install →

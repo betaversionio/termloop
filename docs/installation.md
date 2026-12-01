@@ -62,7 +62,7 @@ In Docker, TermLoop listens on all interfaces so the published port works, and r
 
 ## Desktop app
 
-Prefer a native window? See the [desktop app](./desktop-app.md), which bundles everything so no separate Node install is needed.
+Prefer a native app? [Download TermLoop for macOS, Windows or Linux](./desktop-app.md#download). It includes everything, so you don't need Node.js, and it updates itself.
 
 ## Already running?
 
