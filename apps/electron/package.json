@@ -1,6 +1,6 @@
 {
   "name": "termloop-desktop",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "TermLoop desktop app — a native wrapper around the local TermLoop server",
   "author": {
@@ -117,7 +117,7 @@
       ]
     },
     "deb": {
-      "maintainer": "Satyam Lohiya <noreply@betaversion.io>"
+      "maintainer": "Satyam Lohiya <88069082+satyamlohiya@users.noreply.github.com>"
     }
   }
 }
