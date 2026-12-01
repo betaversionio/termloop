@@ -14,7 +14,8 @@ Source: packages/brand/icons/app-icon.svg, BetaIcons' `developer/terminal`
 
 Writes:
 - apps/electron/build/icon.png (1024), icon.icns (macOS), icon.ico (Windows),
-  icons/<n>x<n>.png (Linux): picked up by electron-builder.
+  icons/<n>x<n>.png (Linux): picked up by electron-builder. These put the artwork on a
+  dark rounded tile with an amber glow (see app_icon); everything else stays transparent.
 - apps/vscode-extension/media/icon.png (512): the extension's marketplace icon.
 - packages/web/public/favicon.ico, favicon-16x16/32x32.png, icon-192/512.png,
   apple-icon.png (white square; iOS rounds the corners and has no transparency).
@@ -29,7 +30,7 @@ import tempfile
 from pathlib import Path
 
 import resvg_py
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 BRAND = ROOT / "packages/brand"
@@ -83,13 +84,79 @@ def icon(size: int, pad: float, bg: str | None = None) -> Image.Image:
 # App icons get a desktop-style margin; tiny favicons use almost all the space.
 APP_PAD = 0.09
 
+# ── Desktop app tile ───────────────────────────────────────────────────────────
+# The desktop app icon is the artwork on a rounded tile, like other macOS/Windows/Linux
+# app icons, instead of floating on transparency. The tile is a warm near-black (the
+# app's own dark background) with an amber glow from the brand colour behind the
+# artwork, so it reads as TermLoop in a dock full of light icons.
+TILE_TOP = "#2a2420"      # warm charcoal
+TILE_BOTTOM = "#0d0b0a"   # the app's near-black background, warmed
+GLOW = "#F59E0B"          # amber-500, the brand colour (packages/brand/theme.css --primary)
 
-def app_pad(size: int) -> float:
-    return 0.02 if size <= 32 else 0.05 if size <= 64 else APP_PAD
+
+def tile_pad(size: int) -> float:
+    # macOS: the tile is 824/1024 of the canvas (Apple's icon grid). Small sizes fill more.
+    return 0.03 if size <= 32 else 0.06 if size <= 64 else 100 / 1024
+
+
+def app_icon(size: int) -> Image.Image:
+    """The desktop app icon: rounded tile + glow + artwork, with a soft drop shadow."""
+    pad = tile_pad(size)
+    t = size * (1 - 2 * pad)           # tile edge
+    x = size * pad
+    r = t * 0.2237                     # macOS-like corner radius
+    stroke = max(1.0, size / 512)
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="{TILE_TOP}"/><stop offset="1" stop-color="{TILE_BOTTOM}"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.47" r="0.5">
+      <stop offset="0" stop-color="{GLOW}" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="{GLOW}" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="{GLOW}" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="1" stop-color="{GLOW}" stop-opacity="0.18"/>
+    </linearGradient>
+    <clipPath id="clip"><rect x="{x}" y="{x}" width="{t}" height="{t}" rx="{r}"/></clipPath>
+  </defs>
+  <rect x="{x}" y="{x}" width="{t}" height="{t}" rx="{r}" fill="url(#bg)"/>
+  <g clip-path="url(#clip)"><rect x="{x}" y="{x}" width="{t}" height="{t}" fill="url(#glow)"/></g>
+  <rect x="{x + stroke / 2}" y="{x + stroke / 2}" width="{t - stroke}" height="{t - stroke}" rx="{r - stroke / 2}"
+        fill="none" stroke="url(#rim)" stroke-width="{stroke}"/>
+</svg>"""
+    tile = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert("RGBA")
+
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    if size >= 64:
+        # Drop shadow under the tile, as macOS draws for its own icons.
+        alpha = tile.getchannel("A").point(lambda a: a * 0.45)
+        shadow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        shadow.putalpha(alpha)
+        shadow = shadow.filter(ImageFilter.GaussianBlur(size * 0.018))
+        canvas.alpha_composite(shadow, (0, round(size * 0.012)))
+    canvas.alpha_composite(tile)
+
+    # Artwork at ~64% of the tile (more at favicon sizes), nudged up to sit optically centred.
+    inner = t * (0.80 if size <= 32 else 0.72 if size <= 64 else 0.64)
+    scale = inner / max(ART.size)
+    w, h = max(1, round(ART.width * scale)), max(1, round(ART.height * scale))
+    art = ART.resize((w, h), Image.LANCZOS)
+    ax, ay = round((size - w) / 2), round((size - h) / 2 - t * 0.01)
+    if size >= 64:
+        art_shadow = Image.new("RGBA", art.size, (0, 0, 0, 0))
+        art_shadow.putalpha(art.getchannel("A").point(lambda a: a * 0.55))
+        art_shadow = art_shadow.filter(ImageFilter.GaussianBlur(size * 0.014))
+        canvas.alpha_composite(art_shadow, (ax, ay + round(size * 0.016)))
+    canvas.alpha_composite(art, (ax, ay))
+    return canvas
 
 
 def electron() -> None:
-    icon(1024, APP_PAD).save(ELECTRON / "icon.png", optimize=True)
+    app_icon(1024).save(ELECTRON / "icon.png", optimize=True)
 
     # macOS: iconutil writes every slot Finder/Dock look for (16…512 @1x and @2x).
     # Pillow is the fallback off-Mac, but it drops the 16/32 @1x entries.
@@ -98,21 +165,21 @@ def electron() -> None:
             iconset = Path(tmp) / "icon.iconset"
             iconset.mkdir()
             for s in (16, 32, 128, 256, 512):
-                icon(s, app_pad(s)).save(iconset / f"icon_{s}x{s}.png")
-                icon(s * 2, app_pad(s)).save(iconset / f"icon_{s}x{s}@2x.png")
+                app_icon(s).save(iconset / f"icon_{s}x{s}.png")
+                app_icon(s * 2).save(iconset / f"icon_{s}x{s}@2x.png")
             subprocess.run(["iconutil", "-c", "icns", str(iconset), "-o", str(ELECTRON / "icon.icns")], check=True)
     else:
-        icon(1024, APP_PAD).save(ELECTRON / "icon.icns", format="ICNS")
+        app_icon(1024).save(ELECTRON / "icon.icns", format="ICNS")
 
     # Windows: one image per size so small ones keep their tighter margin; 256 is the .ico max.
-    ico = [icon(s, app_pad(s)) for s in (16, 24, 32, 48, 64, 128, 256)]
+    ico = [app_icon(s) for s in (16, 24, 32, 48, 64, 128, 256)]
     ico[-1].save(ELECTRON / "icon.ico", format="ICO", sizes=[i.size for i in ico], append_images=ico[:-1])
 
     # Linux: electron-builder reads `<n>x<n>.png` names from a directory.
     linux = ELECTRON / "icons"
     linux.mkdir(exist_ok=True)
     for s in (16, 24, 32, 48, 64, 128, 256, 512, 1024):
-        icon(s, app_pad(s)).save(linux / f"{s}x{s}.png", optimize=True)
+        app_icon(s).save(linux / f"{s}x{s}.png", optimize=True)
 
 
 def vscode() -> None:
