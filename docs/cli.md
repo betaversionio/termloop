@@ -2,7 +2,7 @@
 title: CLI reference
 description: ssh, storage, forward and mcp from your terminal.
 icon: DeveloperCode
-keywords: command line termloop ssh storage forward mcp options
+keywords: command line termloop ssh storage forward mcp options update upgrade
 ---
 
 The `termloop` command starts the web app and also works your servers, storage and port forwards right from your terminal. Install it with `npm i -g termloop`, or prefix commands with `npx`.
@@ -76,6 +76,18 @@ termloop mcp
 ```
 
 Starts the MCP server for AI CLIs. See [MCP & AI clients](./mcp.md).
+
+## self-update
+
+```bash
+termloop self-update             # update to the latest release (also: termloop upgrade)
+termloop self-update --check     # only check; exits with code 10 if an update is available
+termloop self-update --tag beta  # install a dist-tag or a specific version
+```
+
+It updates a global install with the package manager that installed it (npm, pnpm, yarn or bun). With `npx`, run `npx termloop@latest` instead. The desktop app updates itself. If TermLoop is already running, restart it to use the new version.
+
+TermLoop checks for a new release at most once a day, in the background, and mentions it after a command finishes. It stays quiet with `--json`, when output isn't a terminal, and in CI. Set `TERMLOOP_NO_UPDATE_CHECK=1` to turn it off.
 
 ## Help
 

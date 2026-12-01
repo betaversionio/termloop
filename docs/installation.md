@@ -24,7 +24,7 @@ npm i -g termloop
 termloop
 ```
 
-This also gives you the [CLI commands](./cli.md) (`termloop ssh`, `termloop storage`, …) everywhere.
+This also gives you the [CLI commands](./cli.md) (`termloop ssh`, `termloop storage`, …) everywhere. Update later with `termloop self-update`.
 
 ## Options
 
