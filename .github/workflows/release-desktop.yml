@@ -2,15 +2,14 @@ name: Release Desktop App
 
 # Tag format: desktop-v1.0.0 — must match apps/electron/package.json's "version".
 #
-# Builds installers on macOS, Windows and Linux and attaches them, plus the
-# latest*.yml files the in-app updater reads, to one GitHub release. That release is
+# Builds the Windows and Linux installers and attaches them, plus the latest*.yml files
+# the in-app updater reads, to one GitHub release. macOS is built on a Mac with
+# `pnpm release:mac` (CI macOS runners are slow and costly) and uploaded to the same release. That release is
 # marked "latest": electron-updater finds new versions through /releases/latest, so the
 # other release workflows set make_latest: false.
 #
 # Code signing is optional. Without these secrets the builds are unsigned (macOS and
 # Windows warn on first launch, and macOS can't auto-update):
-#   macOS:   MAC_CERTS (base64 .p12), MAC_CERTS_PASSWORD, APPLE_ID,
-#            APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
 #   Windows: WIN_CERTS (base64 .pfx), WIN_CERTS_PASSWORD
 on:
   push:
@@ -65,7 +64,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        # macOS: built locally with `pnpm release:mac`.
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
@@ -101,11 +101,8 @@ jobs:
         working-directory: apps/electron
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CERTS || secrets.WIN_CERTS }}
-          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CERTS_PASSWORD || secrets.WIN_CERTS_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          CSC_LINK: ${{ secrets.WIN_CERTS }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CERTS_PASSWORD }}
         run: |
           # No certificate: build unsigned instead of failing on a missing identity.
           if [ -z "$CSC_LINK" ]; then export CSC_IDENTITY_AUTO_DISCOVERY=false; unset CSC_LINK CSC_KEY_PASSWORD; fi

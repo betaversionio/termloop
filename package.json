@@ -26,6 +26,7 @@
     "build:pkg": "turbo build && pnpm --filter termloop bundle",
     "desktop": "pnpm build:pkg && pnpm --filter termloop-desktop start",
     "package:desktop": "pnpm build:pkg && pnpm --filter termloop-desktop dist:dir && node apps/electron/scripts/open-packaged.mjs",
+    "release:mac": "pnpm build:pkg && node apps/electron/scripts/release-mac.mjs",
     "link:cli": "cd apps/cli && pnpm link --global",
     "unlink:cli": "pnpm uninstall --global termloop",
     "pack:cli": "cd apps/cli && pnpm pack",
