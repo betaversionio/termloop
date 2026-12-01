@@ -49,6 +49,21 @@
       "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
     },
     {
+      "name": "🖥️ Debug Desktop App",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/electron",
+      "runtimeExecutable": "${workspaceFolder}/apps/electron/node_modules/.bin/electron",
+      "windows": {
+        "runtimeExecutable": "${workspaceFolder}/apps/electron/node_modules/.bin/electron.cmd"
+      },
+      "args": [".", "--remote-debugging-port=9223"],
+      "outFiles": ["${workspaceFolder}/apps/electron/dist/**/*.js"],
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"],
+      "preLaunchTask": "🖥️ build:desktop"
+    },
+    {
       "name": "🧩 Debug VS Code Extension",
       "type": "extensionHost",
       "request": "launch",

@@ -3,50 +3,121 @@
   "version": "0.1.0",
   "private": true,
   "description": "TermLoop desktop app — a native wrapper around the local TermLoop server",
+  "author": {
+    "name": "Satyam Lohiya",
+    "url": "https://github.com/betaversionio"
+  },
+  "homepage": "https://github.com/betaversionio/termloop#readme",
+  "license": "MIT",
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsdown",
     "start": "pnpm build && electron .",
-    "dev": "tsc --watch",
+    "dev": "tsdown --watch",
     "typecheck": "tsc --noEmit",
-    "dist": "pnpm build && electron-builder"
+    "stage-cli": "node scripts/stage-cli.mjs",
+    "dist": "pnpm build && pnpm stage-cli && electron-builder --publish never",
+    "dist:dir": "pnpm build && pnpm stage-cli && electron-builder --dir --publish never"
   },
   "dependencies": {
-    "@termloop/client": "workspace:*"
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
+    "@termloop/client": "workspace:*",
+    "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",
     "electron": "^44.11.6",
     "electron-builder": "^26.18.1",
+    "tsdown": "^0.23.7",
     "typescript": "^5.9.3"
   },
   "build": {
     "appId": "io.betaversion.termloop",
     "productName": "TermLoop",
+    "copyright": "Copyright © Satyam Lohiya",
+    "artifactName": "TermLoop-${version}-${os}-${arch}.${ext}",
     "files": [
       "dist/**",
       "package.json"
     ],
     "directories": {
-      "buildResources": "build"
+      "buildResources": "build",
+      "output": "release"
     },
-    "extraResources": [
-      {
-        "from": "../cli/dist",
-        "to": "cli"
-      }
-    ],
+    "afterPack": "scripts/after-pack.cjs",
+    "publish": {
+      "provider": "github",
+      "owner": "betaversionio",
+      "repo": "termloop",
+      "tagNamePrefix": "desktop-v",
+      "releaseType": "release"
+    },
     "mac": {
       "icon": "build/icon.icns",
-      "category": "public.app-category.developer-tools"
+      "category": "public.app-category.developer-tools",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    },
+    "dmg": {
+      "title": "TermLoop ${version}"
     },
     "win": {
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
     },
     "linux": {
       "icon": "build/icons",
-      "category": "Development"
+      "category": "Development",
+      "synopsis": "Manage remote servers over SSH",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "deb": {
+      "maintainer": "Satyam Lohiya <noreply@betaversion.io>"
     }
   }
 }

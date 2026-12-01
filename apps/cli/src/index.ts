@@ -140,7 +140,7 @@ registerUpdateNotice(program, version, pkgRoot);
 // Explicit rather than relying on commander's auto-detection: it treats any process
 // with `process.versions.electron` set as "running under Electron" and then guesses
 // argv's shape from `process.defaultApp` — which is also unset for a plain Node.js
-// child process spawned via `ELECTRON_RUN_AS_NODE=1` (see apps/electron's daemon.ts),
+// child process spawned via `ELECTRON_RUN_AS_NODE=1` (as older desktop builds did),
 // making it misparse argv as if the script path were a stray user argument. This is
 // a perfectly normal "node script.js" invocation regardless of which binary happens
 // to be running it, so say so explicitly instead of leaving it to a heuristic that

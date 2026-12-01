@@ -7,3 +7,7 @@ dist/
 .env.local
 .DS_Store
 .claude/settings.local.json
+
+# Electron build output
+apps/electron/release/
+apps/electron/.stage/

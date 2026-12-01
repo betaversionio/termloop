@@ -21,7 +21,7 @@ export function TopBar() {
   const onHome = !pathname.startsWith("/server/") && !pathname.startsWith("/storage/");
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1.5 border-b border-border bg-background px-2 md:border-b-0 md:bg-sidebar md:px-3">
+    <header className="app-titlebar flex h-12 shrink-0 items-center gap-1.5 border-b border-border bg-background px-2 md:border-b-0 md:bg-sidebar md:px-3">
       <Button
         variant="ghost"
         size="icon-sm"
@@ -34,7 +34,7 @@ export function TopBar() {
       <Button
         variant="ghost"
         size="icon-sm"
-        className="hidden shrink-0 text-muted-foreground hover:text-foreground md:flex"
+        className="hidden shrink-0 text-muted-foreground hover:text-foreground md:mr-1 md:ml-0.5 md:flex"
         onClick={toggle}
         aria-label="Toggle sidebar"
       >

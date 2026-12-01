@@ -11,7 +11,7 @@ export function HeaderActions() {
       <Button
         variant="ghost"
         size="icon-sm"
-        className="text-muted-foreground hover:text-foreground"
+        className="browser-only text-muted-foreground hover:text-foreground"
         onClick={toggle}
         aria-label={isFullscreen ? 'Exit full screen' : 'Enter full screen'}
       >

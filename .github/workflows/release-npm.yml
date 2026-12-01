@@ -141,5 +141,7 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: ${{ steps.npmtag.outputs.PRERELEASE }}
+          # The desktop app's updater reads /releases/latest, so only desktop releases take it.
+          make_latest: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -65,6 +65,38 @@
       "problemMatcher": []
     },
     {
+      "label": "🖥️ desktop",
+      "detail": "Build everything and open the desktop app (dev build)",
+      "type": "shell",
+      "command": "pnpm desktop",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "🖥️ build:desktop",
+      "detail": "Build server + web + CLI bundle and the desktop app's main process (used by Debug Desktop App)",
+      "type": "shell",
+      "command": "pnpm build:pkg && pnpm --filter termloop-desktop build",
+      "group": "build",
+      "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "📦 package:desktop",
+      "detail": "Build the real packaged app (apps/electron/release) and open it",
+      "type": "shell",
+      "command": "pnpm package:desktop",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "💿 installers:desktop",
+      "detail": "Build installers for this OS (.dmg/.exe/.AppImage) into apps/electron/release",
+      "type": "shell",
+      "command": "pnpm build:pkg && pnpm --filter termloop-desktop dist",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
       "label": "📚 build:docs",
       "detail": "Build the static docs site for GitHub Pages (apps/docs/build/client)",
       "type": "shell",

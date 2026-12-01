@@ -66,6 +66,8 @@ jobs:
           tag_name: vscode-v${{ steps.get_version.outputs.VERSION }}
           name: TermLoop for VS Code v${{ steps.get_version.outputs.VERSION }}
           generate_release_notes: true
+          # The desktop app's updater reads /releases/latest, so only desktop releases take it.
+          make_latest: false
           body: |
             ## Installation
 

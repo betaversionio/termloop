@@ -34,7 +34,7 @@ export function MenuBar() {
   return (
     <div
       className={cn(
-        "fixed top-0 left-0 right-0 z-[9999] flex items-center justify-between select-none",
+        "app-titlebar fixed top-0 left-0 right-0 z-[9999] flex items-center justify-between select-none",
         "bg-[linear-gradient(180deg,rgba(255,255,255,0.08)_0%,rgba(255,255,255,0.02)_100%),rgba(22,22,24,0.55)]",
         "backdrop-blur-[16px] backdrop-saturate-[1.8]",
         "shadow-[inset_0_-0.5px_0_rgba(255,255,255,0.12),0_1px_12px_rgba(0,0,0,0.2)]"
@@ -74,7 +74,7 @@ export function MenuBar() {
       <div className="flex items-center gap-2 pr-3">
         <button
           onClick={toggleBrowserFullscreen}
-          className="flex h-5 w-5 items-center justify-center rounded text-white/60 hover:text-white hover:bg-white/[0.12] transition-colors duration-100"
+          className="browser-only flex h-5 w-5 items-center justify-center rounded text-white/60 hover:text-white hover:bg-white/[0.12] transition-colors duration-100"
           title={isBrowserFullscreen ? "Exit Full Screen" : "Enter Full Screen"}
         >
           {isBrowserFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}

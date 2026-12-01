@@ -15,7 +15,7 @@ pnpm workspaces + Turborepo. `packageManager` is pinned in the root `package.jso
 | `packages/react` | `@termloop/react` | Public SDK for marketplace apps and widgets. |
 | `apps/cli` | `termloop` | The published CLI. Hosts the daemon plus the bundled server and web build. |
 | `apps/vscode-extension` | `termloop-vscode` | VS Code extension. |
-| `apps/electron` | `termloop-desktop` | Electron wrapper. It runs the CLI as a child process using `ELECTRON_RUN_AS_NODE=1`. |
+| `apps/electron` | `termloop-desktop` | Desktop app. Frameless window whose title bar is the web UI's top bar; hosts the server itself in a utility process. See its README. |
 | `apps/create-termloop-app` | `create-termloop-app` | Scaffolder for marketplace apps and widgets. |
 | `marketplace-apps/*` | | First-party marketplace apps (docker-manager, tn5250). |
 | `claude-plugin/` | | Claude Code plugin (manage-servers skill). |
@@ -40,7 +40,7 @@ There's no test suite. To verify a change, build it and run it.
 
 ## Architecture notes
 
-- **Single daemon.** Every frontend (browser UI, `termloop ssh`, `termloop mcp`, the VS Code extension, Electron) talks to one daemon over HTTP/WS. `~/.termloop/daemon.json` records its pid and port. `findRunningDaemon()` health-checks it, and `apps/cli/src/daemon/ensure.ts` starts the daemon in-process if none is running. If the CLI hosts the daemon itself, it has to `process.exit()` when it's done, because the HTTP server would otherwise keep it alive.
+- **Single daemon.** Every frontend (browser UI, `termloop ssh`, `termloop mcp`, the VS Code extension, Electron) talks to one daemon over HTTP/WS. There must never be two: `data.db` is loaded into memory and rewritten whole, so two servers would overwrite each other. The desktop app hosts the daemon while it's open. `~/.termloop/daemon.json` records its pid and port. `findRunningDaemon()` health-checks it, and `apps/cli/src/daemon/ensure.ts` starts the daemon in-process if none is running. If the CLI hosts the daemon itself, it has to `process.exit()` when it's done, because the HTTP server would otherwise keep it alive.
 - **Terminal sessions** live in the daemon (`packages/server/src/terminal`). When a client socket detaches, the shell stays open for a 60s grace period so the client can re-attach with `terminal:attach`.
 - **Secrets.** `GET /api/connections` strips `password`/`privateKey`/`passphrase`. Never print or log a full `ServerConnection`.
 - **CLI layout** (`apps/cli/src`):

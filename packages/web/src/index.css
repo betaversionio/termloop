@@ -218,3 +218,31 @@ body.os-active.dark {
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+
+/* ── Desktop app (apps/electron) ───────────────────────────────────────────
+   The Electron window has no frame: the top bar is the title bar. The preload
+   script sets data-desktop="<platform>" on <html>, and data-fullscreen while the
+   window is fullscreen. Nothing here applies in a browser. */
+[data-desktop] .app-titlebar {
+  app-region: drag;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+[data-desktop] .app-titlebar :is(a, button, input, select, [role="button"], [draggable="true"], [data-no-drag]) {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+/* Browser-only controls, e.g. the fullscreen buttons: the app window has its own
+   (green traffic light, View → Toggle Full Screen). */
+[data-desktop] .browser-only {
+  display: none;
+}
+/* macOS traffic lights sit at the left of the bar (hidden in fullscreen). */
+[data-desktop="darwin"]:not([data-fullscreen]) .app-titlebar {
+  padding-left: 84px; /* the buttons end at ~70px; leaves a gap before the first control */
+}
+/* Windows/Linux window controls are overlaid at the right of the bar. */
+[data-desktop="win32"] .app-titlebar,
+[data-desktop="linux"] .app-titlebar {
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 140px)) + 8px);
+}

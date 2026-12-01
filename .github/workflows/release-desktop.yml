@@ -1,0 +1,114 @@
+name: Release Desktop App
+
+# Tag format: desktop-v1.0.0 — must match apps/electron/package.json's "version".
+#
+# Builds installers on macOS, Windows and Linux and attaches them, plus the
+# latest*.yml files the in-app updater reads, to one GitHub release. That release is
+# marked "latest": electron-updater finds new versions through /releases/latest, so the
+# other release workflows set make_latest: false.
+#
+# Code signing is optional. Without these secrets the builds are unsigned (macOS and
+# Windows warn on first launch, and macOS can't auto-update):
+#   macOS:   MAC_CERTS (base64 .p12), MAC_CERTS_PASSWORD, APPLE_ID,
+#            APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+#   Windows: WIN_CERTS (base64 .pfx), WIN_CERTS_PASSWORD
+on:
+  push:
+    tags:
+      - 'desktop-v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g. 1.2.3), without the tag prefix'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.VERSION }}
+    steps:
+      - id: v
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "VERSION=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "VERSION=${GITHUB_REF#refs/tags/desktop-v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: desktop-v${{ steps.v.outputs.VERSION }}
+          name: TermLoop Desktop v${{ steps.v.outputs.VERSION }}
+          generate_release_notes: true
+          make_latest: ${{ contains(steps.v.outputs.VERSION, '-') && 'false' || 'true' }}
+          prerelease: ${{ contains(steps.v.outputs.VERSION, '-') }}
+          body: |
+            ## Download
+
+            | OS | File |
+            | --- | --- |
+            | macOS (Apple silicon) | `TermLoop-${{ steps.v.outputs.VERSION }}-mac-arm64.dmg` |
+            | macOS (Intel) | `TermLoop-${{ steps.v.outputs.VERSION }}-mac-x64.dmg` |
+            | Windows | `TermLoop-${{ steps.v.outputs.VERSION }}-win-x64.exe` |
+            | Linux | `.AppImage` or `.deb` for x64 / arm64 |
+
+            Installed apps update themselves.
+
+  build:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Sync package.json version
+        shell: bash
+        run: |
+          VERSION="${{ needs.release.outputs.version }}"
+          PKG_VERSION=$(node -p "require('./apps/electron/package.json').version")
+          if [ "$PKG_VERSION" != "$VERSION" ]; then
+            echo "::warning::apps/electron/package.json was at $PKG_VERSION, not $VERSION. Building as $VERSION."
+            (cd apps/electron && npm pkg set version="$VERSION")
+          fi
+
+      - name: Build TermLoop (server, web, CLI bundle)
+        run: pnpm build:pkg
+
+      - name: Build and upload installers
+        shell: bash
+        working-directory: apps/electron
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CERTS || secrets.WIN_CERTS }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CERTS_PASSWORD || secrets.WIN_CERTS_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # No certificate: build unsigned instead of failing on a missing identity.
+          if [ -z "$CSC_LINK" ]; then export CSC_IDENTITY_AUTO_DISCOVERY=false; unset CSC_LINK CSC_KEY_PASSWORD; fi
+          pnpm build
+          pnpm stage-cli
+          npx electron-builder --publish always

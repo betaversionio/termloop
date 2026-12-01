@@ -12,13 +12,13 @@ allowed-tools:
   - AskUserQuestion
 ---
 
-Bump a package's version, commit, and push a git tag that triggers its GitHub Actions release workflow. This skill does **not** run `pnpm publish`/`vsce publish` itself — `.github/workflows/release-npm.yml` and `release-vscode.yml` do the actual build + publish once the tag lands on GitHub, using the repo's `NPM_TOKEN`/`VSCE_PAT` secrets.
+Bump a package's version, commit, and push a git tag that triggers its GitHub Actions release workflow. This skill does **not** run `pnpm publish`/`vsce publish` itself — `.github/workflows/release-npm.yml`, `release-vscode.yml` and `release-desktop.yml` do the actual build + publish once the tag lands on GitHub, using the repo's `NPM_TOKEN`/`VSCE_PAT` secrets.
 
 ## Steps
 
 ### 1. Determine which package to release
 
-Four release targets exist, each with its own git tag prefix that the matching CI workflow listens for:
+Five release targets exist, each with its own git tag prefix that the matching CI workflow listens for:
 
 | Package | Directory | Tag prefix | `package.json` |
 | --- | --- | --- | --- |
@@ -26,6 +26,7 @@ Four release targets exist, each with its own git tag prefix that the matching C
 | `create-termloop-app` | `apps/create-termloop-app` | `create-app-v` | `apps/create-termloop-app/package.json` |
 | `@termloop/react` | `packages/react` | `react-v` | `packages/react/package.json` |
 | VS Code extension | `apps/vscode-extension` | `vscode-v` | `apps/vscode-extension/package.json` |
+| Desktop app | `apps/electron` | `desktop-v` | `apps/electron/package.json` |
 
 All paths are relative to the repo root. If the user provided both a package and a version via `$ARGUMENTS`, use those. Otherwise **ask** (AskUserQuestion) which package, then what version.
 
@@ -55,7 +56,7 @@ Using the tag prefix from the table in step 1 — e.g. `cli-v0.3.0`, `vscode-v0.
 git push && git push --tags
 ```
 
-Pushing the tag triggers the matching GitHub Actions workflow, which builds, verifies the tag's version matches `package.json` (fails loudly on mismatch), and publishes — to npm for the three npm packages, to the VS Code Marketplace for the extension — then creates a GitHub Release. This skill's job ends here; do not also run `pnpm publish`/`vsce publish` locally, since CI already does it and a duplicate attempt would just fail on a version collision.
+Pushing the tag triggers the matching GitHub Actions workflow, which builds, verifies the tag's version matches `package.json` (fails loudly on mismatch), and publishes — to npm for the three npm packages, to the VS Code Marketplace for the extension, and as macOS/Windows/Linux installers on the GitHub Release for the desktop app (installed copies auto-update from it) — then creates a GitHub Release. This skill's job ends here; do not also run `pnpm publish`/`vsce publish` locally, since CI already does it and a duplicate attempt would just fail on a version collision.
 
 ### 7. Report
 
